@@ -56,7 +56,8 @@ on Cloudflare Pages.
 - Vitest (about 400 tests) and the Firebase emulators for security-rules tests
 - Cloudflare Pages for hosting, and GitHub Actions for checks on every push
 
-Details in [docs/architecture.md](docs/architecture.md).
+Details in [docs/architecture.md](docs/architecture.md). How accounts and data are protected:
+[SECURITY.md](SECURITY.md).
 
 ## How it was built
 

@@ -66,6 +66,6 @@ Dealer listings, photos for cars added by hand, market scores, price-drop checks
 vs miles chart need CarPick's backend, so the site says "Live dealer listings are coming soon"
 there and never asks for them. They work locally with `npm run dev` and an auto.dev key.
 
-The plan to bring them online is a Cloudflare Worker that holds the auto.dev key as a secret,
-accepts requests only from the site's own domain, checks each request, caches answers and
-limits how often it calls auto.dev, so a public site can't use up the API's monthly quota.
+Putting them online would need a server that holds the auto.dev key as a secret and limits how
+often it calls auto.dev, so a public site can't use up the API's monthly quota. That isn't
+planned for now: the hosted site stays static and free.
