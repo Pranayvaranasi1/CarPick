@@ -193,7 +193,7 @@ describe("Dealer listings", () => {
     ).toBeUndefined();
   });
 
-  it("explains that a copy without CarPick's server can't search", async () => {
+  it("says live dealer listings are coming soon on a copy without CarPick's server", async () => {
     const pagesHost = (async () =>
       new Response("<!doctype html>", {
         status: 404,
@@ -203,9 +203,6 @@ describe("Dealer listings", () => {
       { make: "Toyota", model: "Camry", zip: "47901", radius: 25, start: 0 },
       pagesHost,
     );
-    expect(result).toEqual({
-      error:
-        "Find cars needs CarPick's server, which this copy of the site doesn't have. Run CarPick with npm run dev.",
-    });
+    expect(result).toEqual({ error: "Live dealer listings are coming soon." });
   });
 });

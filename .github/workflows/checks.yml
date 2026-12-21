@@ -1,0 +1,34 @@
+# Checks every push and pull request: tests, type-checking, formatting and a production build.
+# Cloudflare Pages builds and publishes the site itself (see docs/deploying.md), so this
+# workflow deploys nothing and needs no secrets.
+name: Checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .node-version
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - run: npx prettier --check .
+      # Type-checks the app and the server, then builds the site as it's hosted.
+      - run: npm run build
+        env:
+          VITE_DEALER_DATA: "off"

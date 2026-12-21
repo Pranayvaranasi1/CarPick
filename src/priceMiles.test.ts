@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { Listing } from "./listing";
 import {
   chartLayout,
+  fetchPriceMiles,
   isBetter,
   niceTicks,
   shortNumber,
@@ -73,5 +75,41 @@ describe("price vs miles chart", () => {
     expect(shortNumber(2_500)).toBe("2.5k");
     expect(shortNumber(1_200_000)).toBe("1.2M");
     expect(shortNumber(0)).toBe("0");
+  });
+});
+
+describe("price vs miles chart without CarPick's server", () => {
+  const camry = new Listing("car-1", "Toyota", "Camry", 2019, 21500, 38000);
+
+  it("says live dealer listings are coming soon when the site answers with its own page", async () => {
+    const staticHost = (async () =>
+      new Response("<!doctype html>", {
+        status: 200,
+        headers: { "Content-Type": "text/html" },
+      })) as typeof fetch;
+    expect(await fetchPriceMiles(camry, staticHost)).toEqual({
+      error: "Live dealer listings are coming soon.",
+    });
+  });
+
+  it("passes on the server's own message when it sends one", async () => {
+    const noKey = (async () =>
+      Response.json(
+        { error: "Dealer listings aren't set up." },
+        { status: 503 },
+      )) as typeof fetch;
+    expect(await fetchPriceMiles(camry, noKey)).toEqual({
+      error: "Dealer listings aren't set up.",
+    });
+  });
+
+  it("asks to check the connection when the server can't be reached", async () => {
+    const offline = (async () => {
+      throw new TypeError("Failed to fetch");
+    }) as typeof fetch;
+    expect(await fetchPriceMiles(camry, offline)).toEqual({
+      error:
+        "Couldn't reach CarPick's server for dealer listings. Check your connection, then try again.",
+    });
   });
 });

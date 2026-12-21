@@ -1,5 +1,6 @@
 import type { FindCarsResult, FoundCar } from "../server/autodev";
 import type { BodyType } from "./bodyTypes";
+import { DEALER_DATA_COMING_SOON } from "./dealerData";
 import { featuresFromListing, fillAnswers } from "./mustHaves";
 import {
   isMarketScores,
@@ -127,8 +128,8 @@ export function nearestFirst(
 }
 
 /**
- * Asks CarPick's server for listings. A copy of CarPick without its server (like a plain
- * GitHub Pages link) answers with a page instead of JSON, and gets a plain message.
+ * Asks CarPick's server for listings. A copy of CarPick without its server (a static host)
+ * answers with a page instead of JSON, and gets the "coming soon" message.
  */
 export async function searchCars(
   params: {
@@ -156,11 +157,7 @@ export async function searchCars(
   const isJson = (response.headers.get("Content-Type") ?? "").includes(
     "application/json",
   );
-  if (!isJson)
-    return {
-      error:
-        "Find cars needs CarPick's server, which this copy of the site doesn't have. Run CarPick with npm run dev.",
-    };
+  if (!isJson) return { error: DEALER_DATA_COMING_SOON };
   const body = (await response.json()) as FindCarsResult | { error: string };
   return response.ok || "error" in body
     ? body

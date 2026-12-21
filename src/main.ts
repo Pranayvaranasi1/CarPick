@@ -320,6 +320,13 @@ import {
   startingTheme,
   type Theme,
 } from "./themeStore";
+import { DEALER_DATA_COMING_SOON, dealerDataEnabled } from "./dealerData";
+
+/**
+ * False on the hosted site until it has a dealer-data backend (VITE_DEALER_DATA=off). Then no
+ * dealer lookup runs, so a failed check never replaces a price or score saved where it worked.
+ */
+const dealerData = dealerDataEnabled(import.meta.env);
 
 const FIELD_NAMES: (keyof ListingFormInput)[] = [
   "make",
@@ -969,10 +976,13 @@ function renderPriceAlert(): void {
   const last = checks[checks.length - 1];
   setText(
     "#price-alert-when",
-    checkingPrices
-      ? "Checking each car's dealer listing…"
-      : `Checks when you open CarPick${last ? ` · last checked ${formatCheckedAt(last)}` : ""}`,
+    !dealerData
+      ? `${DEALER_DATA_COMING_SOON} Until then, alerts compare each car's saved price.`
+      : checkingPrices
+        ? "Checking each car's dealer listing…"
+        : `Checks when you open CarPick${last ? ` · last checked ${formatCheckedAt(last)}` : ""}`,
   );
+  checkPricesButton.hidden = !dealerData;
   checkPricesButton.disabled = checkingPrices;
   // Dealer markdowns first, then cars whose saved price is under the alert.
   const drops = alerted.flatMap((listing) => {
@@ -1009,7 +1019,7 @@ const checkPricesButton =
  * doesn't come back is saved as unavailable.
  */
 async function checkDealerPrices(): Promise<void> {
-  if (checkingPrices) return;
+  if (checkingPrices || !dealerData) return;
   const alerted = listings.filter(
     (listing) => listing.targetPrice !== undefined,
   );
@@ -1824,10 +1834,14 @@ function showPage(): void {
     updateModelPreview();
     window.scrollTo(0, 0);
     // Searching dealer listings comes first, so start there (focus would scroll past it).
-    if (pendingFound === null && !filledFromQuiz) addSearchCar.focus();
+    const blank = pendingFound === null && !filledFromQuiz;
+    if (dealerData && blank) addSearchCar.focus();
     else {
       showManualForm(true);
-      carPicker.activeControl("year").focus();
+      // Without dealer listings, stay at the top so the "coming soon" note is seen first.
+      carPicker
+        .activeControl("year")
+        .focus({ preventScroll: !dealerData && blank });
     }
     return;
   }
@@ -2620,7 +2634,8 @@ function clearAddForm(): void {
   addSearchCar.refresh();
   addSearch.redraw();
   document.querySelector<HTMLElement>("#similar-note")!.hidden = true;
-  showManualForm(false);
+  // Without dealer listings, the form is the way to add a car, so it starts open.
+  showManualForm(!dealerData);
 }
 
 function showFormProblem(errors: ListingErrors): void {
@@ -3389,7 +3404,9 @@ function dealerResults(parts: {
     parts.button.disabled = true;
     parts.more.hidden = true;
     parts.summary.textContent = "Searching dealer listings…";
-    const result = await searchCars(search);
+    const result = dealerData
+      ? await searchCars(search)
+      : { error: DEALER_DATA_COMING_SOON };
     if (request !== latest) return;
     if ("error" in result) {
       parts.button.disabled = false;
@@ -3931,6 +3948,14 @@ function showManualForm(open: boolean): void {
   addManuallyLink.textContent = open ? "Hide the form" : "Add manually";
 }
 
+if (!dealerData) {
+  setText(
+    ".add-search .browse-hint",
+    `${DEALER_DATA_COMING_SOON} Until then, add the car you found with the form below.`,
+  );
+  showManualForm(true);
+}
+
 addManuallyLink.addEventListener("click", () => {
   const open = manualForm.hidden === true;
   showManualForm(open);
@@ -3976,7 +4001,8 @@ async function addConfirmedFeatures(): Promise<void> {
     if (!vin || featuresAsked.has(car.id)) continue;
     featuresAsked.add(car.id);
     let facts: { drivetrain?: string; seats?: number } | undefined;
-    if (!car.found?.factsChecked) facts = await fetchListingFacts(vin);
+    if (dealerData && !car.found?.factsChecked)
+      facts = await fetchListingFacts(vin);
     let check: VinCheck | undefined;
     if (!car.vinCheck && vinError(vin) === null)
       try {
@@ -4020,6 +4046,7 @@ const marketAsked = new Set<string>();
  * them with the car.
  */
 async function addMarketScores(): Promise<void> {
+  if (!dealerData) return;
   const staleBefore = new Date(Date.now() - MARKET_SCORES_DAYS * 86_400_000)
     .toISOString()
     .slice(0, 10);
@@ -4086,7 +4113,9 @@ function whyContent(car: Listing, which: ScoredPriority): HTMLElement[] {
       textElement(
         "p",
         "",
-        "CarPick is still looking up similar listings for this car. Try again in a moment.",
+        dealerData
+          ? "CarPick is still looking up similar listings for this car. Try again in a moment."
+          : `${DEALER_DATA_COMING_SOON} Market scores come from them, so this car doesn't have one yet.`,
       ),
     ];
   const parts: HTMLElement[] = [];
@@ -4229,6 +4258,7 @@ const photoAsked = new Set<string>();
  * year, and saves it with the car so it's only looked up once.
  */
 async function addMissingPhotos(): Promise<void> {
+  if (!dealerData) return;
   for (const car of listings) {
     if (car.photoUrl || photoAsked.has(car.id)) continue;
     photoAsked.add(car.id);
@@ -5383,6 +5413,10 @@ function fillPriceChart(listing: Listing): void {
 async function loadPriceChart(): Promise<void> {
   const listing = detailsListing();
   if (!listing || priceChartHolder.childElementCount > 0) return;
+  if (!dealerData) {
+    setText("#price-chart-status", DEALER_DATA_COMING_SOON);
+    return;
+  }
   const key = priceChartKey(listing);
   let asked = priceChartAsked.get(key);
   if (!asked) {
@@ -6732,6 +6766,9 @@ function renderDealerDetails(listing: Listing): void {
   dealerLink.hidden = !link;
   if (link) dealerLink.href = link;
   dealerRefresh.hidden = carVin(listing) === undefined;
+  dealerRefresh.textContent = dealerData
+    ? "Refresh from auto.dev"
+    : "Refresh from VIN";
 }
 
 /** The car's VIN: from its dealer listing, or from a VIN check on a car added by hand. */
@@ -6793,8 +6830,13 @@ dealerRefresh.addEventListener("click", async () => {
   const vin = listing === undefined ? undefined : carVin(listing);
   if (listing === undefined || !vin) return;
   dealerRefresh.disabled = true;
-  setText("#dealer-status", "Reading this car's listing and VIN again…");
-  const facts = await fetchListingFacts(vin);
+  setText(
+    "#dealer-status",
+    dealerData
+      ? "Reading this car's listing and VIN again…"
+      : "Reading this car's VIN again…",
+  );
+  const facts = dealerData ? await fetchListingFacts(vin) : undefined;
   let check: VinCheck | undefined;
   try {
     check = await checkVin(vin, todayString());
@@ -6807,7 +6849,9 @@ dealerRefresh.addEventListener("click", async () => {
   if (facts === undefined && check === undefined) {
     setText(
       "#dealer-status",
-      "Couldn't reach auto.dev or NHTSA. Try again in a moment.",
+      dealerData
+        ? "Couldn't reach auto.dev or NHTSA. Try again in a moment."
+        : `Couldn't reach NHTSA. Try again in a moment. ${DEALER_DATA_COMING_SOON}`,
     );
     return;
   }

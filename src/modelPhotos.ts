@@ -7,7 +7,7 @@ const MODEL_PHOTOS: Record<string, string> = {
 export function modelPhotoUrl(make: string, model: string): string | undefined {
   const photo =
     MODEL_PHOTOS[`${make.trim().toLowerCase()}|${model.trim().toLowerCase()}`];
-  // BASE_URL keeps the path right both locally and in the GitHub Pages subfolder.
+  // BASE_URL keeps the path right wherever the site is served from.
   return photo === undefined
     ? undefined
     : `${import.meta.env.BASE_URL}${photo}`;

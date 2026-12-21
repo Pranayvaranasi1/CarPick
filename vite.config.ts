@@ -15,8 +15,8 @@ import {
 /**
  * CarPick's backend: /api/find-cars and /api/car-photo on CarPick's own server. It reads the auto.dev key from
  * .env (which git ignores) and calls auto.dev itself, so the key never reaches the browser.
- * Runs with `npm run dev` and `npm run preview`; a plain GitHub Pages copy has no server, so
- * Find cars says so there.
+ * Runs with `npm run dev` and `npm run preview`. The hosted site (Cloudflare Pages) has no
+ * server yet, so it's built with VITE_DEALER_DATA=off and says dealer listings are coming soon.
  */
 /** Dealer listings, a photo for a car added by hand, each car's scores against similar listings, and its price vs miles chart. */
 const API_PATHS = [
@@ -109,7 +109,7 @@ function findCarsApi(): Plugin {
 }
 
 export default defineConfig({
-  // Relative paths, so the built site works from GitHub Pages' /<repo-name>/ folder.
+  // Relative paths, so the built site works from any folder it's served from.
   base: "./",
   plugins: [findCarsApi()],
 });

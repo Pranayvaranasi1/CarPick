@@ -1,4 +1,5 @@
 import type { ChartPoint, PriceMiles } from "../server/autodev";
+import { DEALER_DATA_COMING_SOON } from "./dealerData";
 import { marketBasis } from "./findCars";
 import type { Listing } from "./listing";
 
@@ -156,8 +157,6 @@ export async function fetchPriceMiles(
     // Its own listing is left off the chart, since the orange dot is that car.
     vin: car.found?.vin ?? car.vinCheck?.vin ?? "",
   });
-  const offline =
-    "Couldn't reach CarPick's server for dealer listings. This chart works when CarPick runs with npm run dev.";
   try {
     const response = await fetchFn(`./api/price-miles?${query}`);
     const body = (await response.json().catch(() => null)) as unknown;
@@ -165,11 +164,15 @@ export async function fetchPriceMiles(
       const message =
         typeof body === "object" && body !== null && "error" in body
           ? String((body as { error: unknown }).error)
-          : offline;
+          : DEALER_DATA_COMING_SOON;
       return { error: message };
     }
-    return isPriceMiles(body) ? body : { error: offline };
+    // A copy of CarPick without its backend answers with the page itself, not a chart.
+    return isPriceMiles(body) ? body : { error: DEALER_DATA_COMING_SOON };
   } catch {
-    return { error: offline };
+    return {
+      error:
+        "Couldn't reach CarPick's server for dealer listings. Check your connection, then try again.",
+    };
   }
 }
