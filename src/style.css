@@ -1,0 +1,5664 @@
+/* CarPick: a shortlist dashboard. Charcoal framing, warm white surfaces, and deep
+   blue kept for the brand and primary actions. */
+:root {
+  color-scheme: light;
+  --bg: #f2f3f5;
+  --surface: #ffffff;
+  --surface-muted: #f3f4f6;
+  --surface-sunken: #e5e7eb;
+  --border: #e2e5e9;
+  --border-strong: #c9ced6;
+  --text: #111827;
+  --text-secondary: #374151;
+  --muted: #5b6472;
+  --ink: #1f1d24;
+  --ink-raised: #2a2830;
+  /* A brighter blue for accents on charcoal, where the deep one would disappear. */
+  --brand: #5b8def;
+  /* White text on this deep blue has 10:1 contrast. */
+  --brand-strong: #2563eb;
+  --brand-hover: #1d4ed8;
+  --accent: #1d4ed8;
+  --accent-soft: #e6eefc;
+  --error: #b91c1c;
+  /* Green stays for "good" signals (great deal, best value), apart from the brand blue. */
+  --good: #047857;
+  --ok: var(--good);
+  --best-bg: #ecfdf5;
+  --best-text: #065f46;
+  --warn-bg: #fef3c7;
+  --warn-text: #92400e;
+  --worse-bg: #fef2f2;
+  --worse-text: #b91c1c;
+  --deal-great: #047857;
+  --deal-good: #4f8a6a;
+  --deal-fair: #eab308;
+  /* Darker shades for text, so the labels stay readable on the light cards. */
+  --deal-fair-text: #a16207;
+  --deal-poor: #dc2626;
+  --deal-poor-text: #b91c1c;
+  --radius: 6px;
+  --radius-control: 4px;
+  --page-width: 1200px;
+  /* Top bar, banner and footer: white here, charcoal in dark mode. */
+  --frame-bg: #ffffff;
+  --frame-raised: #ffffff;
+  --frame-divider: var(--border);
+  --frame-text: var(--text);
+  --frame-text-soft: var(--text-secondary);
+  --frame-text-faint: var(--muted);
+  --frame-line: var(--border-strong);
+  --frame-pill: var(--surface-muted);
+  --frame-switch-bg: var(--surface-sunken);
+  /* The dark orange of the logo, dark enough to read on white. */
+  --frame-accent: #c2410c;
+  font-family:
+    Roboto,
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--text);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  --cta: #c2410c;
+  --cta-hover: #9a3412;
+}
+
+/* Dark appearance, picked with the sun/moon switch: a charcoal page with slightly lighter gray
+   cards, bright text, and lighter accents so they stay readable. Add a car stays orange. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #18191c;
+  --surface: #24262a;
+  --surface-muted: #2c2f34;
+  --surface-sunken: #34373d;
+  --border: #35383e;
+  --border-strong: #4b4f57;
+  --text: #f3f4f6;
+  --text-secondary: #d4d7dd;
+  --muted: #a7acb5;
+  --accent: #93b4ff;
+  --accent-soft: #26324a;
+  --error: #f87171;
+  --good: #34d399;
+  --best-bg: #0f2e24;
+  --best-text: #6ee7b7;
+  --warn-bg: #3b2a0a;
+  --warn-text: #fcd34d;
+  --worse-bg: #3a1618;
+  --worse-text: #fca5a5;
+  --deal-fair-text: #facc15;
+  --deal-poor-text: #f87171;
+  --ink: #111214;
+  --ink-raised: #1c1d20;
+  --brand-strong: #3b82f6;
+  --brand-hover: #2563eb;
+  --frame-bg: var(--ink);
+  --frame-raised: var(--ink-raised);
+  --frame-divider: transparent;
+  --frame-text: #ffffff;
+  --frame-text-soft: rgb(255 255 255 / 78%);
+  --frame-text-faint: rgb(255 255 255 / 45%);
+  --frame-line: rgb(255 255 255 / 22%);
+  --frame-pill: rgb(255 255 255 / 12%);
+  --frame-switch-bg: var(--ink-raised);
+  --frame-accent: #fb923c;
+  --cta: #c2410c;
+  --cta-hover: #ea580c;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+}
+
+h1,
+h2,
+h3 {
+  letter-spacing: -0.015em;
+}
+
+/* ---------- Top bar ---------- */
+
+.top-nav {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: var(--frame-bg);
+  border-bottom: 1px solid var(--frame-divider);
+  color: var(--frame-text);
+}
+
+.nav-inner {
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 0 24px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--frame-text);
+  text-decoration: none;
+}
+
+.brand-logo {
+  display: block;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--frame-line);
+}
+
+.wordmark {
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+}
+
+.wordmark span {
+  color: var(--frame-accent);
+}
+
+.nav-links {
+  display: flex;
+  align-items: center;
+  gap: 22px;
+  flex: 1;
+  white-space: nowrap;
+}
+
+.nav-links a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--frame-text-soft);
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.nav-links a:hover {
+  color: var(--frame-text);
+}
+
+/* Car tools: one button in the top bar that opens a menu of the five tools. */
+.car-tools {
+  position: relative;
+}
+
+.car-tools-button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  color: var(--frame-text-soft);
+  font: inherit;
+  font-size: 0.95rem;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.car-tools-button:hover,
+.car-tools-button[aria-expanded="true"] {
+  color: var(--frame-text);
+}
+
+/* A small chevron that points down, and up while the menu is open. */
+.car-tools-caret {
+  width: 7px;
+  height: 7px;
+  margin-top: -4px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.15s;
+}
+
+.car-tools-button[aria-expanded="true"] .car-tools-caret {
+  margin-top: 4px;
+  transform: rotate(225deg);
+}
+
+.car-tools-menu {
+  position: absolute;
+  top: calc(100% + 10px);
+  left: 0;
+  z-index: 30;
+  display: grid;
+  width: min(300px, calc(100vw - 24px));
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+}
+
+.car-tools-menu[hidden] {
+  display: none;
+}
+
+.car-tools-menu [role="menuitem"] {
+  display: grid;
+  gap: 2px;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.car-tools-menu [role="menuitem"] strong {
+  font-size: 0.95rem;
+}
+
+.car-tools-menu [role="menuitem"] span {
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
+.car-tools-menu [role="menuitem"]:hover,
+.car-tools-menu [role="menuitem"]:focus-visible {
+  background: var(--surface-muted);
+  outline: none;
+}
+
+.nav-count {
+  min-width: 22px;
+  padding: 1px 7px;
+  border-radius: 3px;
+  background: var(--frame-pill);
+  color: var(--frame-text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.nav-add {
+  margin-left: auto;
+  padding: 9px 16px;
+  font-size: 0.95rem;
+  white-space: nowrap;
+}
+
+.top-nav a:focus-visible,
+.top-nav button:focus-visible {
+  outline: 2px solid var(--frame-text);
+  outline-offset: 3px;
+}
+
+/* Sun/moon switch at the right end of the top bar. */
+.theme-switch {
+  position: relative;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 64px;
+  height: 32px;
+  padding: 0 7px;
+  border: 1px solid var(--frame-line);
+  border-radius: 16px;
+  background: var(--frame-switch-bg);
+  cursor: pointer;
+}
+
+.theme-switch-icon {
+  font-size: 15px;
+  line-height: 1;
+}
+
+.theme-switch-knob {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 35%);
+  transition: transform 0.2s ease;
+}
+
+/* The knob covers the icon that isn't picked, so the visible one shows the current look. */
+.theme-switch[aria-checked="false"] .theme-switch-knob {
+  transform: translateX(32px);
+}
+
+/* ---------- Banner ---------- */
+
+.hero {
+  background: var(--frame-raised);
+  color: var(--frame-text);
+}
+
+.hero-inner {
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 40px 24px 0;
+  display: flex;
+  /* The intro text lines up with the middle of the car. */
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+}
+
+.hero-copy {
+  max-width: 34rem;
+}
+
+.hero h1 {
+  margin: 0 0 12px;
+  font-size: 2.4rem;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+
+.hero-lead {
+  margin: 0 0 24px;
+  color: var(--frame-text-soft);
+  font-size: 1.08rem;
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+}
+
+.hero-link {
+  color: var(--frame-text);
+  font-weight: 600;
+  text-underline-offset: 4px;
+}
+
+.hero-link:hover {
+  color: var(--frame-accent);
+}
+
+.hero-link:focus-visible {
+  outline: 2px solid var(--frame-text);
+  outline-offset: 3px;
+}
+
+/* Sits on the bottom edge of the banner, like it's parked there. */
+.hero-mascot {
+  display: block;
+  flex-shrink: 0;
+  width: 260px;
+  height: auto;
+  margin-bottom: -10px;
+}
+
+/* ---------- Page ---------- */
+
+.dashboard {
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 36px 24px 64px;
+}
+
+.page-head {
+  margin-bottom: 24px;
+}
+
+.title-count {
+  margin-left: 10px;
+  color: var(--text-secondary);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.page-head h2 {
+  font-size: 1.75rem;
+  font-weight: 800;
+  line-height: 1.15;
+  margin: 0 0 6px;
+}
+
+.page-sub {
+  margin: 0;
+  max-width: 60ch;
+  color: var(--muted);
+  font-size: 1.02rem;
+}
+
+h2 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin: 0 0 16px;
+}
+
+.hint {
+  color: var(--muted);
+  font-size: 0.92rem;
+  margin: 0;
+}
+
+/* ---------- Empty state ---------- */
+
+.empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 56px 24px;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.empty-state[hidden] {
+  display: none;
+}
+
+.empty-state img {
+  border-radius: 10px;
+  margin-bottom: 12px;
+}
+
+.empty-state h2 {
+  font-size: 1.4rem;
+  margin: 0;
+}
+
+.empty-state p {
+  max-width: 52ch;
+  margin: 0 0 20px;
+  color: var(--muted);
+}
+
+/* ---------- Summary stats ---------- */
+
+.stats {
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.4fr);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.stats[hidden] {
+  display: none;
+}
+
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 18px 22px;
+  border-left: 1px solid var(--border);
+}
+
+.stat:first-child {
+  border-left: none;
+}
+
+.stat-label {
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 500;
+}
+
+.stat-value {
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-top .stat-value {
+  font-size: 1.15rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stat-note {
+  color: var(--good);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+/* ---------- Toolbar, filters panel and results ---------- */
+
+/* One column: search and the Filters button on top, then the cars (or the map). */
+.workspace {
+  display: grid;
+  gap: 12px;
+}
+
+.workspace[hidden] {
+  display: none;
+}
+
+/* Search, Filters, List | Map and Sort, in one row that wraps on phones. */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.toolbar input[type="search"] {
+  flex: 1 1 260px;
+  min-width: 0;
+  font-size: 1rem;
+}
+
+.filters-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filters-count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--on-accent, #fff);
+  font-size: 0.8rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.filters-count[hidden] {
+  display: none;
+}
+
+.view-switch {
+  display: inline-flex;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+
+.view-switch button {
+  padding: 8px 14px;
+  border: 0;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.view-switch button + button {
+  border-left: 1px solid var(--border-strong);
+}
+
+.view-switch button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.view-switch button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* The filters that are on, each one a chip that turns just it off. */
+.active-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.active-filters[hidden] {
+  display: none;
+}
+
+.active-filters ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 8px 4px 12px;
+  border: 1px solid var(--brand-strong);
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.filter-chip-x {
+  font-size: 1.1rem;
+  line-height: 1;
+  color: var(--text-secondary);
+}
+
+.filter-chip:hover .filter-chip-x {
+  color: var(--text);
+}
+
+.filter-chip:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The Filters panel: hidden until the Filters button opens it, then its sections side by side
+   (one per row on phones). */
+.sidebar {
+  display: none;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.sidebar.is-open {
+  display: grid;
+}
+
+.panel {
+  margin: 0;
+  padding: 18px 20px;
+  border: none;
+  min-width: 0;
+}
+
+.panel[hidden] {
+  display: none;
+}
+
+/* A fieldset's legend sits on its border unless floated into the content. */
+legend.panel-title {
+  float: left;
+  width: 100%;
+  padding: 0;
+}
+
+legend.panel-title + * {
+  clear: left;
+}
+
+.panel-title {
+  display: block;
+  margin: 0 0 10px;
+  color: var(--text);
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.panel-note {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.filter-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  min-height: 36px;
+  font-size: 0.95rem;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.filter-option input {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.filter-count {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.results {
+  min-width: 0;
+}
+
+.sort-control {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.sort-control select {
+  width: auto;
+  padding-top: 7px;
+  padding-bottom: 7px;
+  color: var(--text);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.results-summary:empty {
+  display: none;
+}
+
+.results-summary {
+  margin: 0 0 8px;
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+
+.results-hint {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.no-matches {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 40px 16px;
+  text-align: center;
+  color: var(--muted);
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+}
+
+.no-matches[hidden] {
+  display: none;
+}
+
+.no-matches p {
+  margin: 0;
+}
+
+/* ---------- Filters and map ---------- */
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.92rem;
+}
+
+.filter-row select {
+  width: auto;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+/* A picked filter stands out, so it's clear which ones are narrowing the list. */
+.filter-row select.is-active {
+  border-color: var(--brand-strong);
+  background-color: var(--accent-soft);
+  font-weight: 600;
+}
+
+.distance-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.distance-filter input {
+  width: 6.5em;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
+.clear-all {
+  border: none;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 8px 4px;
+}
+
+.clear-all:hover {
+  text-decoration: underline;
+}
+
+.clear-all:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.sidebar .field-note:empty {
+  display: none;
+}
+
+.map-panel {
+  margin-bottom: 16px;
+}
+
+.map-panel[hidden] {
+  display: none;
+}
+
+.car-map {
+  height: 340px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+  /* Keeps Leaflet's own layers under the sticky header and dialogs. */
+  z-index: 0;
+}
+
+.map-note {
+  margin: 6px 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.map-note:empty {
+  display: none;
+}
+
+/* Leaflet places the zero-size pin at the car's spot; the label sits just above it. */
+.price-pin {
+  background: none;
+  border: none;
+}
+
+.price-pin-label {
+  position: absolute;
+  bottom: 6px;
+  left: 0;
+  transform: translateX(-50%);
+  padding: 3px 8px;
+  border-radius: var(--radius-control);
+  background: var(--ink);
+  color: #fff;
+  font:
+    700 0.82rem/1.3 Roboto,
+    system-ui,
+    sans-serif;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+  cursor: pointer;
+}
+
+.price-pin-label::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  border: 6px solid transparent;
+  border-top-color: var(--pin-color, var(--ink));
+}
+
+/* Pins use the deal colors from the cards, each dark or light enough to keep the price readable. */
+.price-pin-label.deal-great {
+  --pin-color: var(--deal-great);
+  background: var(--pin-color);
+}
+
+.price-pin-label.deal-good {
+  /* Light green with dark text, so good deals don't look like great ones on the map. */
+  --pin-color: #c9e8d5;
+  background: var(--pin-color);
+  color: #065f46;
+}
+
+.price-pin-label.deal-fair {
+  --pin-color: var(--deal-fair);
+  background: var(--pin-color);
+  color: var(--ink);
+}
+
+.price-pin-label.deal-poor {
+  /* Fixed, not --deal-poor-text, which turns light in dark mode and would hide the white text. */
+  --pin-color: #b91c1c;
+  background: var(--pin-color);
+}
+
+.price-pin-stacked::after {
+  display: none;
+}
+
+.leaflet-marker-icon:focus-visible .price-pin-label {
+  outline: 3px solid var(--brand-strong);
+  outline-offset: 2px;
+}
+
+.pin-popup {
+  display: grid;
+  gap: 2px;
+  font-family: Roboto, system-ui, sans-serif;
+  font-size: 0.88rem;
+  color: var(--text-secondary);
+}
+
+.pin-popup strong {
+  color: var(--text);
+  font-size: 0.95rem;
+}
+
+.pin-popup-price {
+  color: var(--text);
+  font-weight: 700;
+}
+
+.pin-popup-deal {
+  font-weight: 600;
+}
+
+.pin-popup-deal.deal-great,
+.pin-popup-deal.deal-good {
+  color: var(--good);
+}
+
+.pin-popup-deal.deal-fair {
+  color: var(--deal-fair-text);
+}
+
+.pin-popup-deal.deal-poor {
+  color: var(--deal-poor-text);
+}
+
+/* How the price compares with similar saved cars nearby; opens to list them. */
+.local-deal {
+  margin: -4px 0 10px;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.4;
+}
+
+.local-deal summary {
+  cursor: pointer;
+}
+
+.local-deal summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.local-deal-explanation {
+  margin: 6px 0 0;
+  color: var(--muted);
+}
+
+.local-deal ul {
+  margin: 4px 0 0;
+  padding: 8px 10px;
+  list-style: none;
+  border-radius: var(--radius-control);
+  background: var(--surface-muted);
+}
+
+.local-deal li + li {
+  margin-top: 2px;
+}
+
+.local-deal-average {
+  margin: 4px 0 0 10px;
+  font-weight: 600;
+}
+
+.local-deal-none {
+  color: var(--muted);
+}
+
+/* Clears the sticky top bar when "Show on map" scrolls the map into view. */
+.map-panel {
+  scroll-margin-top: 80px;
+}
+
+/* A brief blue outline on the card whose pin was clicked. */
+.tile-flash {
+  animation: tile-flash 1.6s ease-out;
+}
+
+@keyframes tile-flash {
+  0%,
+  40% {
+    border-color: var(--brand-strong);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+  }
+}
+
+/* ---------- Listing tiles ---------- */
+
+.tile-grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.tile-grid:empty {
+  display: none;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: border-color 0.15s;
+}
+
+.tile:hover {
+  border-color: var(--border-strong);
+}
+
+/* The same photo frame on every card, so the cards line up. */
+.tile-photo {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  background: var(--surface-muted);
+}
+
+.tile-photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.tile-photo-empty {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.tile:has(.car-select:checked) {
+  border-color: var(--accent);
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
+.tile:has(.car-select:checked) .tile-footer {
+  background: var(--accent-soft);
+}
+
+.tile:has(.car-select:checked) .tile-compare {
+  color: var(--accent);
+}
+
+/* The name, with the deal badge on the right once there are two cars to compare. */
+.tile-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.tile-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  padding: 12px 14px 10px;
+}
+
+.tile-title {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.tile-trim {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+/* Price and miles on one line, the price biggest. */
+.tile-numbers {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin: 8px 0 0;
+}
+
+.tile-price {
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+}
+
+.tile-miles {
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dealer, ZIP and drive: small, under the price. */
+.tile-place {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.tile-place.is-missing {
+  font-style: italic;
+}
+
+/* A small rating pill in the corner: "Good deal 64". */
+.deal-badge {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  white-space: nowrap;
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+}
+
+.deal-badge-score {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.deal-badge.deal-great,
+.deal-badge.deal-good {
+  background: var(--best-bg);
+  color: var(--best-text);
+}
+
+.deal-badge.deal-fair {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.deal-badge.deal-poor {
+  background: var(--worse-bg);
+  color: var(--worse-text);
+}
+
+.tile-highlights {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.highlight {
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+/* A warning, not a highlight: driven well above the national average. */
+.highlight-high-use {
+  border: 1px solid var(--deal-poor-text);
+  background: none;
+  color: var(--deal-poor-text);
+  cursor: help;
+}
+
+/* Details and Add to compare side by side, with the ⋯ menu at the end. */
+.tile-footer {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border-top: 1px solid var(--border);
+}
+
+/* Looks like a button so it's clear what to press to compare cars. */
+.tile-compare {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  justify-content: center;
+  margin: 0;
+  min-height: 36px;
+  padding: 0 10px;
+  white-space: nowrap;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* "Add another car" sits where Add to compare goes, looking the same. */
+.tile-add-another {
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.tile-add-another:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.tile-add-another:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.tile-compare:has(:disabled) {
+  color: var(--muted);
+  cursor: not-allowed;
+}
+
+.car-select {
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.tile-compare:has(:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* ---------- Deal rating ---------- */
+
+.deal-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 8px;
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.deal-none {
+  color: var(--muted);
+}
+
+.deal-label {
+  font-weight: 700;
+}
+
+.deal-score {
+  margin-left: auto;
+  color: var(--muted);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.deal-basis {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+/* Four bars, filled from the left: four for great, three for good, two for fair, one for poor. */
+.deal-meter {
+  display: inline-flex;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.deal-meter span {
+  width: 9px;
+  height: 12px;
+  border-radius: 1px;
+  background: var(--surface-sunken);
+}
+
+.deal-great {
+  --deal-color: var(--deal-great);
+}
+
+.deal-good {
+  --deal-color: var(--deal-good);
+}
+
+.deal-fair {
+  --deal-color: var(--deal-fair);
+}
+
+.deal-poor {
+  --deal-color: var(--deal-poor);
+}
+
+.deal-great .deal-label,
+.deal-good .deal-label {
+  color: var(--deal-color);
+}
+
+.deal-fair .deal-label {
+  color: var(--deal-fair-text);
+}
+
+.deal-poor .deal-label {
+  color: var(--deal-poor-text);
+}
+
+.deal-great.deal-meter span,
+.deal-great .deal-meter span,
+.deal-good.deal-meter span:nth-child(-n + 3),
+.deal-good .deal-meter span:nth-child(-n + 3),
+.deal-fair.deal-meter span:nth-child(-n + 2),
+.deal-fair .deal-meter span:nth-child(-n + 2),
+.deal-poor.deal-meter span:first-child,
+.deal-poor .deal-meter span:first-child {
+  background: var(--deal-color);
+}
+
+/* ---------- Score breakdown ---------- */
+
+.breakdown {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0 0;
+  font-size: 0.82rem;
+}
+
+.breakdown-row {
+  display: grid;
+  grid-template-columns: 4.6em 1fr;
+  align-items: center;
+  gap: 8px;
+}
+
+.breakdown dt {
+  color: var(--muted);
+}
+
+.breakdown dd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+}
+
+.breakdown-bar {
+  flex: 1;
+  height: 6px;
+  border-radius: 1px;
+  background: var(--surface-sunken);
+  overflow: hidden;
+}
+
+.breakdown-bar span {
+  display: block;
+  height: 100%;
+  background: var(--text-secondary);
+}
+
+.breakdown-points {
+  min-width: 3.4em;
+  color: var(--text-secondary);
+  font-weight: 600;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Comparison ---------- */
+
+.comparison {
+  margin-top: 24px;
+  padding: 22px 24px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  scroll-margin-top: 88px;
+}
+
+.comparison[hidden] {
+  display: none;
+}
+
+.comparison-head {
+  margin-bottom: 16px;
+}
+
+.comparison-head h2 {
+  margin-bottom: 4px;
+}
+
+.winner {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  border-radius: var(--radius-control);
+  background: var(--best-bg);
+  color: var(--best-text);
+}
+
+.winner[hidden] {
+  display: none;
+}
+
+.winner > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.winner {
+  flex-wrap: wrap;
+}
+
+.winner-why {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--text);
+  font-size: 0.92rem;
+}
+
+/* The deal rating under a score, and the gap to the best under other values. */
+#comparison-table .cell-note {
+  display: block;
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+#comparison-table td.best .cell-note {
+  color: inherit;
+}
+
+/* Each car's recalls, folded away under "What for?". */
+#comparison-table .cell-list {
+  margin-top: 0.25rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+#comparison-table .cell-list summary {
+  cursor: pointer;
+  color: var(--muted);
+}
+
+#comparison-table td.best .cell-list summary {
+  color: inherit;
+}
+
+#comparison-table .cell-list ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+}
+
+/* ---------- Is the upgrade worth it? ---------- */
+
+.upgrade {
+  margin: 16px 0 20px;
+  padding: 18px 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.upgrade-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin-bottom: 10px;
+}
+
+.upgrade-head h3 {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.upgrade-pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+  font-size: 0.85rem;
+}
+
+.upgrade-pick[hidden] {
+  display: none;
+}
+
+.upgrade-pick label {
+  color: var(--muted);
+}
+
+.upgrade-pick select {
+  width: auto;
+  max-width: 100%;
+  padding-top: 6px;
+  padding-bottom: 6px;
+  font-size: 0.85rem;
+}
+
+.upgrade-gap {
+  margin: 0;
+  font-size: 1.6rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.upgrade-cars {
+  margin: 4px 0 16px;
+  color: var(--muted);
+}
+
+/* The main facts: a big tile each for the change in year and mileage. */
+.upgrade-key {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.upgrade-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 16px;
+  border-radius: var(--radius);
+}
+
+.upgrade-tile strong {
+  font-size: 1.6rem;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.upgrade-tile span {
+  font-weight: 600;
+}
+
+.upgrade-tile.is-better {
+  background: var(--best-bg);
+  color: var(--best-text);
+}
+
+.upgrade-tile.is-worse {
+  background: var(--worse-bg);
+  color: var(--worse-text);
+}
+
+.upgrade-tile.is-same {
+  background: var(--surface-muted);
+  color: var(--muted);
+}
+
+.upgrade-tile.is-same strong {
+  font-size: 1.1rem;
+}
+
+.upgrade-more-heading {
+  margin: 20px 0 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.upgrade-more-note {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.upgrade-more-note:empty,
+.upgrade-groups[hidden] {
+  display: none;
+}
+
+.upgrade-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.upgrade-group h4 {
+  margin: 0 0 8px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.upgrade-items {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.upgrade-item {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  gap: 2px 10px;
+  padding: 14px;
+  border-radius: var(--radius);
+}
+
+.upgrade-item.is-better {
+  background: var(--best-bg);
+  color: var(--best-text);
+}
+
+.upgrade-item.is-worse {
+  background: var(--worse-bg);
+  color: var(--worse-text);
+}
+
+.upgrade-mark {
+  grid-row: span 2;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.upgrade-item strong {
+  font-size: 1.05rem;
+  line-height: 1.3;
+}
+
+.upgrade-detail {
+  font-size: 0.8rem;
+  opacity: 0.85;
+}
+
+.upgrade-none {
+  padding: 14px;
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  color: var(--muted);
+}
+
+.upgrade-rates {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.upgrade-rates:empty {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .upgrade {
+    padding: 16px;
+  }
+
+  .upgrade-gap {
+    font-size: 1.35rem;
+  }
+
+  .upgrade-groups {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+.comparison-source {
+  margin-top: 0.75rem;
+}
+
+/* The row that opens and closes Specs in the comparison table. */
+#comparison-table .specs-toggle-row th {
+  padding: 0;
+}
+
+.specs-toggle {
+  width: 100%;
+  min-height: 44px;
+  padding: 12px 16px;
+  border: 0;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.specs-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* ---------- Card status row and Details window ---------- */
+
+/* Decision pill and checklist progress on the card; each opens the Details window. */
+.card-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.card-status button {
+  min-height: 30px;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+
+.status-chip {
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+  font-size: 0.8rem !important;
+  font-weight: 600 !important;
+}
+
+.status-chip.is-done {
+  background: var(--best-bg);
+  color: var(--best-text);
+}
+
+.details-button {
+  flex: none;
+  padding: 0 14px;
+  min-height: 36px;
+  margin: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.details-button:hover {
+  background: var(--surface-muted);
+}
+
+.details-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+
+.details-tab {
+  flex: none;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.details-tab[aria-selected="true"] {
+  border-bottom-color: var(--accent);
+  color: var(--text);
+}
+
+.details-tab:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.details-panel {
+  padding: 18px 24px 24px;
+}
+
+.details-panel[hidden] {
+  display: none;
+}
+
+.details-panel form.form-grid {
+  padding: 0;
+}
+
+/* The in-person checklist. */
+.checklist-intro {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.checklist-progress {
+  margin: 0 0 12px;
+  font-weight: 700;
+}
+
+.checklist {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+}
+
+.checklist-item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 6px 6px 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.checklist-item input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.checklist-item label {
+  cursor: pointer;
+}
+
+.checklist-item.is-checked {
+  background: var(--best-bg);
+  border-color: transparent;
+}
+
+.checklist-item.is-checked label {
+  color: var(--best-text);
+}
+
+.checklist-remove {
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.checklist-remove:hover {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+.checklist-empty {
+  color: var(--muted);
+}
+
+.checklist-add {
+  display: flex;
+  gap: 8px;
+}
+
+.checklist-add input {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+}
+
+/* On phones, the four tabs share the width evenly so "Checklist" isn't cut off. */
+@media (max-width: 600px) {
+  /* Six tabs don't fit one row on a phone, so they wrap to a second row. */
+  .details-tabs {
+    flex-wrap: wrap;
+    gap: 0;
+    padding: 0 8px;
+  }
+
+  .details-tab {
+    flex: 1 1 auto;
+    padding: 0 4px;
+    font-size: 0.85rem;
+  }
+
+  .details-panel {
+    padding: 16px;
+  }
+}
+
+/* ---------- Service window ---------- */
+
+.service-dialog {
+  width: min(600px, calc(100% - 24px));
+}
+
+.service-body {
+  display: grid;
+  gap: 18px;
+  padding: 18px 24px 24px;
+}
+
+.service-pick,
+.service-home {
+  display: grid;
+  gap: 4px;
+}
+
+.service-pick label,
+.service-home label {
+  font-weight: 600;
+}
+
+.service-pick select {
+  min-height: 44px;
+  font-size: 16px;
+}
+
+.service-home .error {
+  margin: 0;
+}
+
+.service-home .error:empty,
+#service-error:empty {
+  display: none;
+}
+
+/* ZIP, distance and Find dealers on one row; wraps on narrow phones. */
+.service-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.service-search input {
+  flex: 1 1 7em;
+  min-width: 0;
+  min-height: 44px;
+  font-size: 16px;
+}
+
+.service-search select {
+  flex: 0 0 auto;
+  width: auto;
+  min-height: 44px;
+  font-size: 16px;
+}
+
+.shop-list {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+
+.shop-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 6px 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.shop-item.can-work {
+  border-color: var(--best-text);
+  background: var(--best-bg);
+}
+
+.shop-head {
+  display: grid;
+  gap: 2px;
+}
+
+.shop-where {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.shop-head a {
+  color: var(--accent);
+  font-size: 0.9rem;
+}
+
+.shop-confirm,
+.shop-note,
+.shop-item > .quote-note {
+  grid-column: 1 / -1;
+}
+
+.shop-confirm {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.shop-confirm input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.shop-note {
+  width: 100%;
+  font-family: inherit;
+  font-size: 16px;
+  resize: vertical;
+}
+
+.shop-save {
+  align-self: start;
+}
+
+/* ---------- Size & garage fit ---------- */
+
+.size-form {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.size-form-title {
+  margin: 0;
+  font-weight: 600;
+}
+
+.size-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.size-label {
+  width: 3.5em;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.size-box {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.size-box input {
+  width: 4.5em;
+  min-height: 40px;
+  font-size: 16px;
+}
+
+.size-form .error {
+  margin: 0;
+}
+
+.size-form .error:empty {
+  display: none;
+}
+
+.size-form button {
+  justify-self: start;
+}
+
+.garage-result {
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+}
+
+.garage-result.is-fits {
+  border-left: 4px solid var(--best-text);
+}
+
+.garage-result.is-tight {
+  border-left: 4px solid var(--warn-text);
+}
+
+.garage-result.is-no {
+  border-left: 4px solid var(--worse-text);
+}
+
+.garage-verdict {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.is-fits .garage-verdict {
+  color: var(--best-text);
+}
+
+.is-tight .garage-verdict {
+  color: var(--warn-text);
+}
+
+.is-no .garage-verdict {
+  color: var(--worse-text);
+}
+
+.garage-lines,
+.garage-measure {
+  margin: 0 0 8px;
+  padding-left: 1.2rem;
+}
+
+.garage-measure-title {
+  display: block;
+  margin-top: 4px;
+}
+
+.status-chip.is-no {
+  background: var(--worse-bg);
+  color: var(--worse-text);
+}
+
+/* ---------- Must-have features ---------- */
+
+.feature-note {
+  margin: 0 0 10px;
+}
+
+.feature-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.feature-pill {
+  min-height: 32px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.feature-pill[aria-pressed="true"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.feature-pill[aria-pressed="true"]::before {
+  content: "✓ ";
+}
+
+.feature-add {
+  display: flex;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.feature-add input {
+  flex: 1;
+  min-width: 0;
+  font-size: 16px;
+}
+
+.status-chip.is-ask {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.details-subheading {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+
+.must-have-section {
+  margin-bottom: 22px;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--border);
+}
+
+.must-have-rows {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.answer-group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, auto);
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  padding: 6px 6px 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.answer-group legend {
+  float: left;
+  padding: 0;
+  font-weight: 600;
+}
+
+.answer-option {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.answer-option input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.answer-option:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.answer-option:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.ask-dealer {
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--best-bg);
+  color: var(--best-text);
+}
+
+.ask-dealer.has-questions {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.ask-dealer ul {
+  margin: 6px 0 0;
+  padding-left: 1.2rem;
+}
+
+.ask-dealer ul:empty {
+  display: none;
+}
+
+/* VIN check in the Checklist tab. */
+.vin-form {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.vin-form label {
+  font-weight: 600;
+}
+
+.vin-row {
+  display: flex;
+  gap: 6px;
+}
+
+.vin-row input {
+  flex: 1;
+  min-width: 0;
+  min-height: 40px;
+  font-family: inherit;
+  font-size: 16px;
+  text-transform: uppercase;
+}
+
+.vin-form .field-note,
+.vin-form .error {
+  margin: 0;
+}
+
+.vin-form .error:empty,
+.vin-result:empty {
+  display: none;
+}
+
+.vin-decoded {
+  margin: 4px 0 0;
+  font-weight: 700;
+}
+
+.vin-warning {
+  margin: 4px 0 0;
+  color: var(--warn-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.fitment-note {
+  margin: 4px 0 0 12px;
+  font-size: 0.8rem;
+}
+
+.fitment-standard {
+  color: var(--best-text);
+}
+
+.fitment-optional {
+  color: var(--warn-text);
+}
+
+.fitment-none {
+  color: var(--muted);
+}
+
+@media (max-width: 600px) {
+  .answer-group {
+    grid-template-columns: repeat(3, auto);
+    justify-content: start;
+  }
+
+  .answer-group legend {
+    float: none;
+    grid-column: 1 / -1;
+    margin-bottom: 2px;
+  }
+}
+
+/* ---------- Dealer quote ---------- */
+
+.quote-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+}
+
+.quote-field {
+  display: grid;
+  gap: 3px;
+}
+
+.quote-field label {
+  color: var(--muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.quote-field input,
+.quote-addon input {
+  width: 100%;
+  min-height: 40px;
+  font-size: 16px;
+}
+
+.quote-field [aria-invalid] {
+  border-color: var(--error);
+}
+
+.quote-field .error,
+.quote-addon .error {
+  margin: 0;
+}
+
+.quote-addons,
+.quote-result,
+.quote-form .status,
+.quote-form .form-actions {
+  grid-column: 1 / -1;
+}
+
+.quote-addons {
+  margin: 4px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.quote-addons legend {
+  margin-bottom: 6px;
+  padding: 0;
+  font-weight: 700;
+}
+
+.quote-addon-rows {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.quote-addon {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7em auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.quote-addon .error {
+  grid-column: 1 / -1;
+}
+
+.quote-addon .error:empty {
+  display: none;
+}
+
+.quote-result {
+  padding: 14px 16px;
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+}
+
+.quote-big {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  margin: 10px 0 0;
+  font-size: 1.3rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.quote-big:first-child {
+  margin-top: 0;
+}
+
+.quote-big span {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.quote-breakdown {
+  display: grid;
+  gap: 2px;
+  margin: 6px 0 4px;
+  font-size: 0.85rem;
+}
+
+.quote-breakdown div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.quote-breakdown dt {
+  color: var(--muted);
+}
+
+.quote-breakdown dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.quote-note,
+.quote-hint {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+/* Compare's warning when the car cheaper online costs more out the door. */
+.quote-warning {
+  margin: 0 0 16px;
+  padding: 12px 16px;
+  border-left: 4px solid var(--warn-text);
+  border-radius: var(--radius);
+  background: var(--warn-bg);
+  color: var(--warn-text);
+  font-weight: 600;
+}
+
+.quote-warning[hidden] {
+  display: none;
+}
+
+/* ---------- Test drive notes ---------- */
+
+.decision-pill {
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.decision-interested {
+  background: var(--best-bg);
+  color: var(--best-text);
+}
+
+.decision-more-info {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.decision-pass {
+  background: var(--surface-muted);
+  color: var(--muted);
+}
+
+.details-dialog {
+  width: min(560px, calc(100% - 24px));
+}
+
+.notes-decision {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 4px;
+  padding: 0;
+  border: 0;
+}
+
+.notes-decision legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-weight: 700;
+}
+
+.details-dialog textarea {
+  width: 100%;
+  min-height: 72px;
+  font-family: inherit;
+  /* 16px keeps phones from zooming in when a box is tapped. */
+  font-size: 16px;
+  resize: vertical;
+}
+
+.loan-heading {
+  margin: 8px 0;
+  font-size: 0.95rem;
+}
+
+.loan-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.loan-field {
+  display: grid;
+  gap: 3px;
+}
+
+.loan-field label {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.loan-field input,
+.loan-field select {
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 8px;
+  font-size: 0.9rem;
+}
+
+.loan-field [aria-invalid] {
+  border-color: var(--error);
+}
+
+.loan-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.75rem;
+}
+
+.loan-result {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+}
+
+.loan-result .error {
+  margin: 0;
+}
+
+.loan-monthly {
+  margin: 0;
+  font-size: 1.4rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.loan-monthly span {
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.loan-totals {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
+.specs-source {
+  margin: 10px 0 2px;
+  color: var(--muted);
+  font-size: 0.78rem;
+}
+
+.specs-varies {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-weight: 600;
+}
+
+/* Three headline numbers: combined MPG, fuel cost per year, drive. */
+.specs-headline {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  margin: 8px 0 12px;
+}
+
+.specs-headline > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 8px 4px;
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+  text-align: center;
+}
+
+.specs-headline dd {
+  margin: 0;
+}
+
+.specs-big {
+  font-size: 1.15rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.specs-headline dt {
+  color: var(--muted);
+  font-size: 0.72rem;
+}
+
+/* City and highway MPG as short bars. */
+.specs-bars {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.specs-bar-row {
+  display: grid;
+  grid-template-columns: 4.2em 1fr auto;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.specs-bar-label {
+  color: var(--muted);
+}
+
+.specs-bar {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-muted);
+  overflow: hidden;
+}
+
+.specs-bar > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--accent);
+}
+
+.specs-bar-value {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Engine and fuel as two quiet summary lines. */
+.specs-lines {
+  display: grid;
+  grid-template-columns: 3.6em 1fr;
+  gap: 4px 8px;
+  margin: 0;
+  font-size: 0.85rem;
+}
+
+.specs-lines dt {
+  color: var(--muted);
+}
+
+.specs-lines dd {
+  margin: 0;
+}
+
+.winner-label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.winner-name {
+  display: block;
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.winner-score {
+  font-size: 1.4rem;
+  font-weight: 800;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.table-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+}
+
+#comparison-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+#comparison-table th,
+#comparison-table td {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+#comparison-table tr:last-child th,
+#comparison-table tr:last-child td {
+  border-bottom: none;
+}
+
+#comparison-table thead th,
+#comparison-table thead td {
+  background: var(--surface-muted);
+  font-weight: 700;
+}
+
+#comparison-table tbody th {
+  width: 9em;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+#comparison-table td.best {
+  background: var(--best-bg);
+  color: var(--best-text);
+  font-weight: 700;
+}
+
+#comparison-table .score-row th,
+#comparison-table .score-row td {
+  font-size: 1.05em;
+  font-weight: 800;
+}
+
+.rank {
+  display: block;
+  color: var(--accent);
+  font-size: 0.8em;
+  font-weight: 700;
+}
+
+/* ---------- Priority sliders ---------- */
+
+.weights {
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.weight {
+  display: grid;
+  /* Switch and name, slider, then "5+" or "Off". */
+  grid-template-columns: 6.4em 1fr 3ch;
+  align-items: center;
+  gap: 10px;
+  min-height: 38px;
+}
+
+.weight label {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+
+.weight input[type="range"] {
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  accent-color: var(--accent);
+  height: 28px;
+}
+
+.weight output {
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Year: a From and a To list instead of a slider. */
+.weight-years {
+  grid-template-columns: 3.4em 1fr 1fr;
+}
+
+.priority-years-label {
+  font-size: 0.92rem;
+  font-weight: 500;
+}
+
+.year-end {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.year-end select {
+  min-width: 0;
+  padding: 4px 6px;
+  font-size: 0.88rem;
+}
+
+.priority-toggle {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.priority-toggle input {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+/* A priority that's off can't filter, so its slider and number fade. */
+.weight input[type="range"]:disabled {
+  opacity: 0.35;
+}
+
+.weight:has(input[type="range"]:disabled) output {
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+/* Price and Mileage side by side, each a button that opens "Why this score?". */
+.tile-ratings {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin: 10px 0 0;
+}
+
+/* Each score chip is a button that opens "Why this score?". */
+.tile-rating {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.tile-rating strong {
+  font-size: 1rem;
+}
+
+.tile-rating:hover {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+.tile-rating:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ---------- Why this score? ---------- */
+
+.why-dialog {
+  width: min(560px, calc(100% - 32px));
+}
+
+.why-body {
+  display: grid;
+  gap: 12px;
+  padding: 4px 22px 22px;
+}
+
+.why-body p {
+  margin: 0;
+}
+
+.why-lead {
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.why-scale,
+.why-range {
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+}
+
+.why-subheading {
+  margin: 4px 0 6px;
+  font-size: 0.95rem;
+}
+
+.why-similar {
+  margin: 0;
+  padding-left: 1.2rem;
+  font-size: 0.92rem;
+}
+
+.why-examples {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.why-examples li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.why-examples strong {
+  grid-column: 1;
+}
+
+.why-example-numbers,
+.why-example-place {
+  grid-column: 1;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.why-examples a {
+  grid-column: 2;
+  grid-row: 1 / span 3;
+  align-self: center;
+  white-space: nowrap;
+}
+
+.tile-rating strong {
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The numbers a priority that's on is filtering by. */
+.tile-rating.is-filtering {
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+/* ---------- How scoring works ---------- */
+
+.how {
+  margin-top: 56px;
+  padding-top: 40px;
+  border-top: 1px solid var(--border);
+  scroll-margin-top: 88px;
+}
+
+.how h2 {
+  font-size: 1.4rem;
+  margin-bottom: 24px;
+}
+
+/* Market scores and Shortlist score: two short cards, side by side on laptops. */
+.how-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.how-card {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 20px 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.how-card h3 {
+  margin: 0;
+  font-size: 1.1rem;
+}
+
+.how-lead {
+  margin: 0;
+  font-weight: 500;
+}
+
+.how-points {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 1.2rem;
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+}
+
+.how-points strong {
+  color: var(--text);
+}
+
+/* "Show details": the longer explanation, closed until asked for. */
+.how-more summary {
+  width: fit-content;
+  padding: 6px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  color: var(--accent);
+  font-size: 0.9rem;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+
+.how-more summary::-webkit-details-marker {
+  display: none;
+}
+
+.how-more summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.how-more[open] .how-more-show,
+.how-more:not([open]) .how-more-hide {
+  display: none;
+}
+
+.how-more p {
+  margin: 10px 0 0;
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+}
+
+.deal-scale {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 20px;
+  margin: 0;
+}
+
+.deal-scale div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.deal-scale dt {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+}
+
+.deal-scale dd {
+  margin: 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Footer ---------- */
+
+.site-footer {
+  background: var(--frame-bg);
+  border-top: 1px solid var(--frame-divider);
+  color: var(--frame-text-soft);
+}
+
+.footer-inner {
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 28px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 32px;
+}
+
+.footer-inner p {
+  margin: 0;
+  font-size: 0.88rem;
+}
+
+.footer-inner a:not(.brand) {
+  color: var(--frame-text);
+}
+
+.site-footer .wordmark {
+  font-size: 1.1rem;
+}
+
+/* ---------- Add-a-car dialog ---------- */
+
+.add-dialog {
+  width: min(680px, calc(100% - 32px));
+  max-height: calc(100% - 48px);
+  padding: 0;
+  border: none;
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 22%);
+}
+
+.add-dialog::backdrop {
+  background: rgb(31 29 36 / 55%);
+}
+
+.add-dialog[open] {
+  animation: dialog-in 0.18s ease-out;
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 24px;
+  border-bottom: 1px solid var(--border);
+}
+
+.dialog-head h2 {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
+.dialog-close {
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dialog-close:hover {
+  background: var(--surface-muted);
+}
+
+.add-dialog form {
+  padding: 20px 24px 24px;
+}
+
+/* ---------- Add a car page ---------- */
+
+.add-page {
+  padding: 32px 24px 56px;
+}
+
+.add-page[hidden] {
+  display: none;
+}
+
+.add-page-inner {
+  max-width: 720px;
+  margin: 0 auto;
+}
+
+.add-page h1 {
+  margin: 12px 0 4px;
+  font-size: 1.75rem;
+}
+
+.back-link {
+  color: var(--accent);
+  font-size: 0.92rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  text-decoration: underline;
+}
+
+/* Browse by type: picture tiles, then popular models of the clicked type. */
+.browse {
+  margin-top: 20px;
+}
+
+.browse h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.browse-hint {
+  margin: 2px 0 12px;
+  color: var(--muted);
+  font-size: 0.92rem;
+}
+
+.type-tiles {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.type-tiles {
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+}
+
+.type-tile {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: border-color 0.15s;
+}
+
+.type-tile {
+  padding: 12px 8px 10px;
+}
+
+.type-tile:hover {
+  border-color: var(--border-strong);
+}
+
+.type-tile:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* The picked type: blue outline and tint, like a car picked for comparison. */
+.type-tile[aria-pressed="true"] {
+  border-color: var(--brand-strong);
+  background: var(--accent-soft);
+}
+
+.type-tile-label {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.type-icon {
+  width: 96px;
+  height: 48px;
+}
+
+.type-icon-body {
+  fill: var(--accent);
+}
+
+.type-icon-window {
+  fill: #e9eef3;
+}
+
+.type-icon-tire {
+  fill: var(--ink);
+}
+
+.type-icon-hub {
+  fill: #c9c4bb;
+}
+
+.add-card {
+  margin-top: 20px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.add-card form {
+  padding: 24px;
+}
+
+.adding-car .compare-tray {
+  display: none;
+}
+
+/* ---------- Form ---------- */
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 2px 14px;
+}
+
+.field-half {
+  grid-column: span 3;
+}
+
+.field-third {
+  grid-column: span 2;
+}
+
+.field-full {
+  grid-column: 1 / -1;
+}
+
+/* CarPick's own picture of the chosen model, shown under the dropdowns. */
+.model-preview {
+  margin: 4px 0 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+}
+
+.model-preview[hidden] {
+  display: none;
+}
+
+.model-preview img {
+  display: block;
+  width: 100%;
+  max-height: 200px;
+  object-fit: contain;
+}
+
+.form-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 6px;
+  padding-top: 18px;
+  border-top: 1px solid var(--border);
+}
+
+label {
+  display: block;
+  font-weight: 600;
+  font-size: 0.88rem;
+  margin-bottom: 6px;
+}
+
+.optional {
+  color: var(--muted);
+  font-weight: 400;
+}
+
+input,
+select {
+  width: 100%;
+  font: inherit;
+  padding: 10px 12px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background-color: var(--surface);
+  color: var(--text);
+  transition:
+    border-color 0.15s,
+    box-shadow 0.15s;
+}
+
+select {
+  appearance: none;
+  padding-right: 36px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6878' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 14px;
+}
+
+select:disabled {
+  cursor: not-allowed;
+  color: var(--muted);
+  background-color: var(--surface-muted);
+}
+
+select + input {
+  margin-top: 8px;
+}
+
+.field-note {
+  color: var(--muted);
+  font-size: 0.82rem;
+  margin: 4px 0 0;
+}
+
+.field-note:empty {
+  display: none;
+}
+
+input::placeholder {
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+input:focus,
+select:focus {
+  outline: none;
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+input[aria-invalid],
+select[aria-invalid] {
+  border-color: var(--error);
+}
+
+.error {
+  color: var(--error);
+  font-size: 0.82rem;
+  margin: 4px 0 0;
+  min-height: 1.3em;
+}
+
+.status {
+  margin: 0;
+  font-weight: 500;
+}
+
+.status-ok {
+  color: var(--ok);
+}
+
+.status-error {
+  color: var(--error);
+}
+
+/* ---------- Buttons ---------- */
+
+.button-primary {
+  font: inherit;
+  font-weight: 600;
+  padding: 11px 20px;
+  border: none;
+  border-radius: var(--radius-control);
+  background: var(--brand-strong);
+  color: #ffffff;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.button-primary:hover:not(:disabled) {
+  background: var(--brand-hover);
+}
+
+.button-primary:focus-visible {
+  outline: 3px solid var(--accent-soft);
+  outline-offset: 2px;
+}
+
+.button-primary:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.button-secondary {
+  font: inherit;
+  font-weight: 600;
+  padding: 11px 18px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.button-secondary:hover {
+  background: var(--surface-muted);
+}
+
+.button-secondary:focus-visible {
+  outline: 3px solid var(--accent-soft);
+  outline-offset: 2px;
+}
+
+/* ---------- Compare tray ---------- */
+
+.compare-tray {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 15;
+  background: var(--surface);
+  border-top: 1px solid var(--border);
+  box-shadow: 0 -6px 20px rgb(0 0 0 / 8%);
+  animation: tray-in 0.2s ease-out;
+}
+
+.compare-tray[hidden] {
+  display: none;
+}
+
+.compare-tray-inner {
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: 12px 24px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.compare-tray-text {
+  flex: 1;
+  margin: 0;
+  font-weight: 600;
+}
+
+.compare-tray-next {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+@keyframes tray-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+
+/* ---------- Undo message ---------- */
+
+.toast {
+  position: fixed;
+  /* Centered with auto margins, not left: 50%, which would cap its width at half the screen. */
+  left: 16px;
+  right: 16px;
+  bottom: 24px;
+  width: fit-content;
+  max-width: 520px;
+  margin: 0 auto;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 10px 10px 18px;
+  border-radius: var(--radius);
+  background: var(--ink);
+  color: #ffffff;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 20%);
+  animation: toast-in 0.2s ease-out;
+}
+
+.toast[hidden] {
+  display: none;
+}
+
+.toast-undo {
+  font: inherit;
+  font-weight: 700;
+  padding: 8px 14px;
+  border: none;
+  border-radius: var(--radius-control);
+  background: rgb(255 255 255 / 12%);
+  color: var(--brand);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.toast-undo:hover {
+  background: rgb(255 255 255 / 22%);
+}
+
+.toast-undo:focus-visible {
+  outline: 3px solid var(--brand);
+  outline-offset: 2px;
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+body:has(.compare-tray:not([hidden])) {
+  padding-bottom: 72px;
+}
+
+body:has(.compare-tray:not([hidden])) .toast {
+  bottom: 96px;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---------- Tablets ---------- */
+
+@media (max-width: 900px) {
+  .panel:first-child {
+    border-left: none;
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stat:nth-child(3) {
+    border-left: none;
+  }
+
+  .stat:nth-child(n + 3) {
+    border-top: 1px solid var(--border);
+  }
+
+  .how-cards {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Phones ---------- */
+
+@media (max-width: 600px) {
+  .car-map {
+    height: 260px;
+  }
+
+  .nav-inner {
+    padding: 0 12px;
+    gap: 12px;
+  }
+
+  .nav-links {
+    gap: 14px;
+  }
+
+  .wordmark {
+    font-size: 1.15rem;
+  }
+
+  .nav-add {
+    padding: 8px 12px;
+    font-size: 0.9rem;
+  }
+
+  .theme-switch {
+    width: 56px;
+    height: 28px;
+    padding: 0 6px;
+  }
+
+  .theme-switch-icon {
+    font-size: 13px;
+  }
+
+  .theme-switch-knob {
+    width: 20px;
+    height: 20px;
+  }
+
+  .theme-switch[aria-checked="false"] .theme-switch-knob {
+    transform: translateX(28px);
+  }
+
+  .dashboard {
+    padding: 24px 16px 48px;
+  }
+
+  .hero-inner {
+    padding: 28px 16px 0;
+    gap: 12px;
+  }
+
+  .hero h1 {
+    font-size: 1.7rem;
+  }
+
+  .hero-lead {
+    font-size: 1rem;
+  }
+
+  .hero-mascot {
+    width: 110px;
+    margin-bottom: -4px;
+  }
+
+  .page-head h2 {
+    font-size: 1.6rem;
+  }
+
+  .stat {
+    padding: 14px 16px;
+  }
+
+  .stat-value {
+    font-size: 1.15rem;
+  }
+
+  .stat-top .stat-value {
+    font-size: 1rem;
+  }
+
+  .comparison {
+    padding: 18px 16px;
+  }
+
+  /* Side-by-side fields are too cramped on a phone. */
+  .field-third,
+  .field-half {
+    grid-column: 1 / -1;
+  }
+
+  .dialog-head,
+  .add-dialog form {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .add-page {
+    padding: 20px 16px 40px;
+  }
+
+  .add-card form {
+    padding: 20px 16px;
+  }
+
+  .compare-tray-inner {
+    padding: 12px 16px;
+  }
+
+  .compare-tray-text {
+    font-size: 0.9rem;
+  }
+
+  /* Fit three car columns without sideways scrolling. */
+  #comparison-table {
+    font-size: 0.85rem;
+  }
+
+  #comparison-table th,
+  #comparison-table td {
+    padding: 8px 6px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ---------- Price tracking ---------- */
+
+/* Price alerts: when they check, a Check prices now button, and any drops. */
+.price-alert {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--good);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.price-alert-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.price-alert-heading {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.price-alert-when {
+  flex: 1 1 14rem;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.price-alert-body {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  font-size: 0.92rem;
+}
+
+/* On a card: the dealer listing's price for the alert, and when it was checked. */
+.dealer-price {
+  display: grid;
+  gap: 1px;
+  padding: 4px 10px;
+  border-radius: var(--radius-control);
+  font-size: 0.82rem;
+}
+
+.dealer-price-drop {
+  background: var(--best-bg);
+  color: var(--best-text);
+}
+
+.dealer-price-same {
+  background: var(--surface-muted);
+  color: var(--text-secondary);
+}
+
+.dealer-price-unavailable {
+  background: var(--warn-bg);
+  color: var(--warn-text);
+}
+
+.dealer-price-when {
+  font-size: 0.75rem;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.price-alert[hidden] {
+  display: none;
+}
+
+.tile-pricing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.price-down {
+  color: var(--good);
+}
+
+.price-up {
+  color: var(--error);
+}
+
+.target-note {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.target-tag {
+  padding: 2px 8px;
+  border-radius: 3px;
+  background: var(--best-bg);
+  color: var(--best-text);
+  font-size: 0.78rem;
+}
+
+/* Edit car → Type: shown as text, since it comes with the car. */
+.field-label {
+  font-weight: 600;
+}
+
+.fixed-value {
+  margin: 0;
+  padding: 9px 0;
+  font-weight: 600;
+}
+
+/* Edit car → Price alert: four buttons, the exact alert price, and the last check. */
+.alert-field {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.alert-field legend {
+  padding: 0 4px;
+  font-weight: 700;
+}
+
+.alert-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.alert-choices .answer-option {
+  font-size: 0.88rem;
+}
+
+.alert-field input[hidden] {
+  display: none;
+}
+
+.alert-trigger {
+  margin: 0;
+  font-weight: 600;
+}
+
+.alert-trigger:empty {
+  display: none;
+}
+
+.alert-checked {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.price-dialog {
+  width: min(520px, calc(100% - 32px));
+}
+
+/* ---------- "Help me choose" quiz ---------- */
+
+.quiz-dialog {
+  width: min(480px, calc(100% - 32px));
+}
+
+.quiz-body {
+  padding: 20px 24px 24px;
+}
+
+.quiz-progress {
+  margin: 0 0 6px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.quiz-step {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.quiz-step[hidden] {
+  display: none;
+}
+
+.quiz-step legend {
+  margin-bottom: 12px;
+  padding: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.quiz-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.quiz-option:hover {
+  background: var(--surface-muted);
+}
+
+.quiz-option:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.quiz-option input {
+  flex: none;
+  width: auto;
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.quiz-option span {
+  flex: 1;
+  text-align: left;
+}
+
+/* From and To boxes for "Enter my own range". */
+.quiz-custom {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--accent);
+  border-radius: var(--radius);
+}
+
+.quiz-custom[hidden] {
+  display: none;
+}
+
+.quiz-custom .field-note {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.quiz-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.quiz-actions [hidden] {
+  display: none;
+}
+
+.quiz-result-label {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.quiz-suggestions {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+.quiz-suggestion {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.quiz-suggestion-name {
+  display: block;
+  font-size: 1.05rem;
+}
+
+.quiz-suggestion-reason {
+  display: block;
+  margin-top: 2px;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.quiz-suggestion .button-secondary {
+  flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+  .quiz-suggestion {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+.quiz-notes {
+  margin: 10px 0 0;
+  padding-left: 1.2rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.quiz-notes:empty {
+  display: none;
+}
+
+.price-dialog-car {
+  grid-column: 1 / -1;
+  margin: 0 0 12px;
+  font-weight: 700;
+}
+
+.price-history {
+  grid-column: 1 / -1;
+}
+
+.price-history h3 {
+  margin: 4px 0 8px;
+  font-size: 0.88rem;
+}
+
+.price-history ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.price-history li {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  border-top: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+.price-history li span {
+  color: var(--muted);
+}
+
+/* ---------- Dealbreakers ---------- */
+
+.dealbreaker-list {
+  list-style: none;
+  margin: 12px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.dealbreaker-list:empty {
+  display: none;
+}
+
+/* The feature's name on its own line, then Dealbreaker and Nice to have side by side. */
+.dealbreaker-choice {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 8px 10px;
+}
+
+.dealbreaker-choice legend {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin-bottom: 2px;
+  overflow-wrap: anywhere;
+}
+
+.dealbreaker-choice .answer-option {
+  justify-content: center;
+  min-height: 32px;
+  padding: 0 8px;
+  white-space: nowrap;
+}
+
+.dealbreaker-tag {
+  margin-left: 8px;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--worse-bg);
+  color: var(--worse-text);
+  font-size: 0.8em;
+  font-weight: 600;
+}
+
+/* On each card: the must-haves, has it / doesn't / not sure, and where that came from. */
+.tile-features {
+  list-style: none;
+  display: grid;
+  gap: 2px;
+  margin: 8px 0 0;
+  padding: 0;
+  font-size: 0.78rem;
+}
+
+.tile-feature {
+  display: grid;
+  grid-template-columns: 1.1em minmax(0, 1fr) auto;
+  gap: 4px;
+  align-items: baseline;
+}
+
+.tile-feature-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tile-feature-source {
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.tile-feature.is-yes .tile-feature-mark {
+  color: var(--best-text);
+  font-weight: 700;
+}
+
+.tile-feature.is-no .tile-feature-mark {
+  color: var(--worse-text);
+  font-weight: 700;
+}
+
+.tile-feature.is-unsure {
+  color: var(--text-secondary);
+}
+
+/* Checklist → Dealer details: paste the listing's features. */
+.dealer-details {
+  display: grid;
+  gap: 8px;
+  margin: 16px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.dealer-details-title {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.dealer-details-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+}
+
+.dealer-details textarea {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  font: inherit;
+}
+
+.dealer-details > button {
+  justify-self: start;
+}
+
+/* Under the cars: the ones a must-have hides, each with its checklist one click away. */
+.must-hidden {
+  margin: 16px 0 0;
+  padding: 12px 14px;
+  border: 1px dashed var(--border-strong);
+  border-radius: var(--radius);
+}
+
+.must-hidden[hidden] {
+  display: none;
+}
+
+.must-hidden-title {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.must-hidden ul {
+  list-style: none;
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+
+.must-hidden li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 12px;
+}
+
+.must-hidden-car {
+  font-weight: 600;
+}
+
+.must-hidden-why {
+  grid-column: 1;
+  font-size: 0.85rem;
+  color: var(--text-secondary);
+}
+
+.must-hidden-open {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+/* Under a filled-in "Has it": where it came from. */
+.fill-note {
+  margin: 4px 0 0 12px;
+  font-size: 0.8rem;
+  color: var(--best-text);
+}
+
+.dealer-message {
+  white-space: pre-line;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  user-select: all;
+}
+
+.field[hidden] {
+  display: none;
+}
+
+/* ---------- Getting it home (Costs tab) ---------- */
+
+.getting-home {
+  margin-top: 24px;
+}
+
+.getting-home .answer-group {
+  margin: 0 0 12px;
+}
+
+.home-zip-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.home-zip-form .error {
+  flex-basis: 100%;
+}
+
+.far-verdict {
+  margin: 10px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.far-verdict.is-saving {
+  background: var(--best-bg);
+  color: var(--best-text);
+}
+
+.far-verdict.is-costing {
+  background: var(--worse-bg);
+  color: var(--worse-text);
+}
+
+/* ---------- Card ⋯ menu ---------- */
+
+.card-menu {
+  position: relative;
+  flex: none;
+}
+
+.card-menu-button {
+  min-width: 36px;
+  min-height: 36px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.card-menu-button:hover,
+.card-menu-button[aria-expanded="true"] {
+  background: var(--surface-muted);
+}
+
+.card-menu-list {
+  position: absolute;
+  right: 0;
+  bottom: calc(100% + 4px);
+  z-index: 5;
+  min-width: 220px;
+  padding: 4px;
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
+}
+
+.card-menu-list[hidden] {
+  display: none;
+}
+
+.card-menu-list button {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: none;
+  border-radius: var(--radius-control);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.card-menu-list button:hover,
+.card-menu-list button:focus-visible {
+  background: var(--surface-muted);
+}
+
+.card-menu-list .is-danger {
+  color: var(--error);
+}
+
+/* ---------- Above the cards ---------- */
+
+.score-note {
+  margin: 0 0 12px;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+/* ---------- Score in Details ---------- */
+
+.score-view {
+  margin-bottom: 20px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.score-view .local-deal,
+.score-view .tile-highlights,
+.score-view .card-status {
+  margin-top: 10px;
+}
+
+.score-photo {
+  display: block;
+  width: 100%;
+  max-height: 160px;
+  object-fit: contain;
+  margin-bottom: 10px;
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+}
+
+/* ---------- Phones: one card per row, filters behind a button ---------- */
+
+@media (max-width: 600px) {
+  .tile-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Shorter top once cars are saved ---------- */
+
+/* The welcome banner drops its longer text, so the shortlist is in view sooner. */
+/* The car keeps its full size and stays parked on the banner's bottom edge; the text stays
+   lined up with its middle. */
+.has-cars .hero-inner {
+  padding-top: 18px;
+}
+
+.has-cars .hero h1 {
+  margin-bottom: 10px;
+  font-size: 1.5rem;
+}
+
+.has-cars .hero-lead,
+.has-cars .page-sub {
+  display: none;
+}
+
+/* ---------- What if I sell it early? (top bar window) ---------- */
+
+.sell-loan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+}
+
+.sell-loan-text {
+  flex: 1 1 16rem;
+  margin: 0;
+}
+
+/* ---------- Top bar on small phones ---------- */
+
+/* Phones: the menu drops down across the screen under the top bar, not off its edge. */
+@media (max-width: 600px) {
+  .car-tools {
+    position: static;
+  }
+
+  .car-tools-menu {
+    position: absolute;
+    top: 100%;
+    left: 12px;
+    right: 12px;
+    width: auto;
+  }
+
+  .top-nav {
+    /* The menu is placed against the whole bar. */
+    position: sticky;
+  }
+}
+
+/* The narrowest phones: Shortlist shows just its count (screen readers still hear "Shortlist"). */
+@media (max-width: 365px) {
+  .nav-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+/* Phones up to 480px wide: the logo alone (no CarPick name), and Add a car only in the banner
+   just below, so Shortlist, Car tools, the switch and Log in fit on one row. */
+@media (max-width: 480px) {
+  .wordmark {
+    display: none;
+  }
+
+  .nav-inner {
+    gap: 8px;
+  }
+
+  .nav-links {
+    gap: 10px;
+  }
+
+  .nav-links a,
+  .car-tools-button {
+    font-size: 0.88rem;
+  }
+
+  .nav-add {
+    display: none;
+  }
+
+  .login-link {
+    padding: 7px 10px;
+    font-size: 0.88rem;
+  }
+}
+
+/* ---------- My drives (top bar window) ---------- */
+
+.drives-dialog {
+  width: min(600px, calc(100% - 24px));
+}
+
+/* Weekly miles and the Edit drives button on one line. */
+.drive-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.drive-total {
+  margin: 0;
+  font-weight: 700;
+}
+
+.drive-editor {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.drive-editor .field-note {
+  margin-top: 0;
+}
+
+.drive-rows {
+  list-style: none;
+  margin: 10px 0;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+
+.drive-row {
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.drive-row-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.drive-row-top input:first-child {
+  flex: 1 1 7rem;
+  min-width: 0;
+}
+
+.drive-row-top input:nth-child(2) {
+  width: 4.5em;
+}
+
+.drive-miles-unit {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.drive-remove {
+  margin-left: auto;
+  border: none;
+  background: none;
+  color: var(--error);
+  font: inherit;
+  font-size: 0.9rem;
+  cursor: pointer;
+}
+
+.day-picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.day-pick {
+  min-width: 44px;
+  min-height: 36px;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+
+.day-pick[aria-pressed="true"] {
+  border-color: var(--brand-strong);
+  background: var(--brand-strong);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+/* The picked car's answer, big and first. */
+.drive-answer-box {
+  padding: 14px;
+  border-radius: var(--radius);
+  background: var(--surface-muted);
+}
+
+.drive-answer-box > p:first-child {
+  margin-top: 0;
+}
+
+.drive-answer {
+  margin: 4px 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.drive-charging {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+}
+
+.drive-settings {
+  margin-top: 12px;
+}
+
+.drive-settings summary {
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.drive-car-box {
+  max-width: 14rem;
+  margin: 10px 0 6px;
+}
+
+/* ---------- Model years (top bar window) ---------- */
+
+/* Make, year and model side by side, stacking on phones. */
+.model-years-pickers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.model-years-pick {
+  max-width: 22rem;
+}
+
+.model-years-gains {
+  margin: 10px 0;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+}
+
+.model-years-gains ul {
+  margin: 6px 0 0;
+  padding-left: 1.2rem;
+}
+
+.model-years-list {
+  list-style: none;
+  margin: 10px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+
+.model-year {
+  padding: 8px 10px;
+  border-left: 3px solid var(--border);
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  background: var(--surface);
+}
+
+/* A year where something changed stands out. */
+.model-year.has-changes {
+  border-left-color: var(--brand-strong);
+}
+
+.model-year.is-this-car {
+  background: var(--surface-muted);
+}
+
+.model-year-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+
+.model-year-facts {
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.model-year-tag {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--brand-strong);
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.model-year ul {
+  margin: 6px 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.92rem;
+}
+
+/* ---------- Orange for Add a car ---------- */
+
+/* Add a car, like the car itself, is the page's pop of orange; other buttons stay blue. White on
+   this orange has 5:1 contrast. */
+.nav-add,
+#hero-add-button,
+#empty-add-button {
+  background: var(--cta);
+}
+
+.nav-add:hover:not(:disabled),
+#hero-add-button:hover:not(:disabled),
+#empty-add-button:hover:not(:disabled) {
+  background: var(--cta-hover);
+}
+
+/* ---------- Dealer listings (Add a car search) ---------- */
+
+/* Make, model, ZIP, distance and Search on one row, wrapping on smaller screens. */
+.find-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  align-items: end;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.find-form .field {
+  margin: 0;
+}
+
+.find-summary {
+  margin: 14px 0 10px;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.find-summary:empty {
+  display: none;
+}
+
+.find-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 16px;
+}
+
+.found-car {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.found-photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  object-fit: cover;
+  background: var(--surface-muted);
+}
+
+.found-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 1;
+  padding: 12px 14px 14px;
+}
+
+.found-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: auto;
+  padding-top: 12px;
+}
+
+.found-actions > * {
+  flex: 1 1 8rem;
+  text-align: center;
+  text-decoration: none;
+}
+
+.found-save:disabled {
+  background: var(--best-bg);
+  color: var(--best-text);
+  cursor: default;
+}
+
+/* "Finding cars like your 2026 BMW 430i…", with Start blank. */
+.similar-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin: 0 0 14px;
+  padding: 10px 14px;
+  border-radius: var(--radius);
+  background: var(--accent-soft);
+  font-weight: 600;
+}
+
+.similar-note[hidden] {
+  display: none;
+}
+
+.link-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* A listing a saved search hasn't shown before. */
+.found-new {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 1;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--cta);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.3);
+}
+
+/* Search and Save search side by side at the end of the search row. */
+.search-buttons {
+  display: flex;
+  align-items: end;
+  gap: 8px;
+}
+
+.search-buttons button {
+  flex: 1;
+  white-space: nowrap;
+}
+
+/* Your saved searches: one button each to open it, and × to delete it. */
+.saved-searches {
+  margin: 0 0 14px;
+}
+
+.saved-searches[hidden] {
+  display: none;
+}
+
+.saved-searches-title {
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+
+.saved-searches ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.saved-search {
+  display: inline-flex;
+  max-width: 100%;
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.saved-search button {
+  border: 0;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.88rem;
+  cursor: pointer;
+}
+
+.saved-search-open {
+  min-width: 0;
+  padding: 7px 4px 7px 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.saved-search-open[aria-pressed="true"] {
+  color: var(--accent);
+}
+
+.saved-search:has([aria-pressed="true"]) {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.saved-search .saved-search-delete {
+  padding: 7px 12px 7px 8px;
+  color: var(--text-secondary);
+  font-size: 1.05rem;
+  line-height: 1;
+}
+
+.saved-search .saved-search-delete:hover {
+  color: var(--text);
+}
+
+.saved-search button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* Name this search: a small form under the search row. */
+.save-search-form {
+  display: grid;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.save-search-form[hidden] {
+  display: none;
+}
+
+.save-search-form label {
+  font-weight: 600;
+}
+
+.save-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.save-search-row input {
+  flex: 1 1 220px;
+  min-width: 0;
+}
+
+.add-search {
+  margin: 28px 0;
+}
+
+/* "Can't find it at a dealer? Add manually": a small link that opens the form. */
+.add-manually-row {
+  margin: 24px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+}
+
+.add-card[hidden] {
+  display: none;
+}
+
+.find-more {
+  display: block;
+  margin: 20px auto 0;
+}
+
+.find-more[hidden] {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  .find-results {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Login page ---------- */
+
+.login-page {
+  display: grid;
+  place-items: start center;
+  min-height: calc(100vh - 64px);
+  padding: 48px 16px;
+}
+
+.login-page[hidden] {
+  display: none;
+}
+
+.login-card {
+  display: grid;
+  gap: 14px;
+  width: min(400px, 100%);
+  padding: 28px 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  text-align: center;
+}
+
+.login-logo {
+  justify-self: center;
+  border-radius: 12px;
+}
+
+.login-card h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.login-sub {
+  margin: -6px 0 0;
+  color: var(--text-secondary);
+}
+
+.login-main,
+.login-setup {
+  display: grid;
+  gap: 12px;
+}
+
+.login-main[hidden],
+.login-setup[hidden] {
+  display: none;
+}
+
+.login-setup p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 0.92rem;
+}
+
+/* Log in | Sign up */
+.login-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+
+.login-tabs button {
+  padding: 9px;
+  border: 0;
+  background: var(--surface);
+  color: var(--text-secondary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.login-tabs button + button {
+  border-left: 1px solid var(--border-strong);
+}
+
+.login-tabs button[aria-pressed="true"] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.login-form {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+}
+
+.login-form label {
+  margin-top: 4px;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.login-form .button-primary {
+  margin-top: 8px;
+}
+
+.login-form .link-button {
+  justify-self: start;
+  font-size: 0.88rem;
+}
+
+.login-form .link-button[hidden],
+.login-form .field-note[hidden] {
+  display: none;
+}
+
+/* "or" with a line either side. */
+.login-or {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.login-or[hidden] {
+  display: none;
+}
+
+.login-or::before,
+.login-or::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--border);
+}
+
+.login-provider {
+  padding: 10px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.login-provider:hover:not(:disabled) {
+  border-color: var(--accent);
+}
+
+.login-provider:focus-visible,
+.login-tabs button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.login-card .error:empty,
+.login-card .status:empty {
+  display: none;
+}
+
+/* Top-right corner: Log in, or the account button and its menu. */
+.account-corner {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.login-link {
+  padding: 7px 14px;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.login-link[hidden],
+.account-wrap[hidden],
+.account-menu[hidden] {
+  display: none;
+}
+
+.account-button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--accent);
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.account-button:focus-visible,
+.account-menu button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.account-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 50;
+  display: grid;
+  gap: 2px;
+  min-width: 220px;
+  max-width: min(300px, calc(100vw - 24px));
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.18);
+}
+
+.account-email {
+  margin: 4px 8px 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.account-sync {
+  margin: 0 8px 6px;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+
+.account-sync:empty {
+  display: none;
+}
+
+.account-menu button {
+  padding: 9px 8px;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.account-menu button:hover {
+  color: var(--accent);
+}
+
+.login-back {
+  justify-self: center;
+  font-size: 0.9rem;
+}
+
+/* Bring guest progress into an account? */
+.bring-dialog {
+  width: min(440px, calc(100vw - 32px));
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+}
+
+.bring-dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+.bring-dialog h2 {
+  margin: 0 0 10px;
+  font-size: 1.2rem;
+}
+
+.bring-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+/* The setup note has its own Back to CarPick button. */
+.login-setup:not([hidden]) ~ .login-back {
+  display: none;
+}
+
+/* ---------- Price vs miles chart (Details) ---------- */
+
+.price-chart-summary {
+  margin: 0 0 8px;
+  font-weight: 600;
+}
+
+.price-chart-frame {
+  position: relative;
+}
+
+.price-chart-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.price-chart-grid line {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+
+.price-chart-grid .price-chart-axis {
+  stroke: var(--border-strong);
+}
+
+.price-chart-grid text {
+  fill: var(--muted);
+  font-size: 12px;
+}
+
+.price-chart-grid .price-chart-title {
+  fill: var(--text-secondary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.price-chart-dot circle {
+  fill: var(--muted);
+  fill-opacity: 0.55;
+  stroke: var(--surface);
+  stroke-width: 1.5;
+}
+
+.price-chart-better circle {
+  fill: var(--good);
+  fill-opacity: 0.9;
+}
+
+.price-chart-dot {
+  cursor: pointer;
+}
+
+.price-chart-dot:hover circle,
+.price-chart-dot:focus-visible circle {
+  fill-opacity: 1;
+  stroke: var(--text);
+  stroke-width: 2;
+}
+
+.price-chart-dot:focus,
+.price-chart-mine:focus {
+  outline: none;
+}
+
+.price-chart-mine circle {
+  fill: var(--cta);
+  stroke: var(--surface);
+  stroke-width: 3;
+}
+
+.price-chart-mine:focus-visible circle {
+  stroke: var(--text);
+}
+
+.price-chart-mine text {
+  fill: var(--cta);
+  font-size: 13px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+}
+
+.price-chart-tip {
+  position: absolute;
+  z-index: 1;
+  max-width: 260px;
+  margin: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.85rem;
+  box-shadow: 0 4px 12px rgb(0 0 0 / 15%);
+  transform: translate(12px, -50%);
+  pointer-events: none;
+}
+
+.price-chart-tip.price-chart-tip-left {
+  transform: translate(calc(-100% - 12px), -50%);
+}
+
+.price-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.price-chart-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+}
+
+.legend-mine {
+  width: 16px;
+  height: 16px;
+  background: var(--cta);
+}
+
+.legend-better {
+  background: var(--good);
+}
+
+.legend-other {
+  background: var(--muted);
+  opacity: 0.55;
+}
+
+/* ---------- Inspection tab ---------- */
+
+.inspection-notes-field {
+  grid-column: 1 / -1;
+}
+
+.inspection-notes-field textarea {
+  width: 100%;
+  resize: vertical;
+}
+
+.repair-rows {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 10px;
+  padding: 0;
+  list-style: none;
+}
+
+.repair-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7em auto auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.repair-urgent-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.repair-urgent {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+
+.repair-row .error {
+  grid-column: 1 / -1;
+}
+
+.repair-row .error:empty {
+  display: none;
+}
+
+/* On a phone, the checkbox and remove button go under the repair and its estimate. */
+@media (max-width: 480px) {
+  .repair-row {
+    grid-template-columns: minmax(0, 1fr) 6em;
+  }
+}

@@ -1,0 +1,5 @@
+.claude/
+.claude-sessions/
+.githooks/
+CLAUDE.md
+dist/

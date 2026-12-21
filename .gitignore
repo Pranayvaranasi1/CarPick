@@ -1,0 +1,40 @@
+*.iml
+.gradle
+/local.properties
+/.idea
+.DS_Store
+/build
+/captures
+.externalNativeBuild
+.cxx
+node_modules/
+dist/
+.env
+xcuserdata/
+DerivedData/
+__pycache__/
+.venv/
+
+# Photos anywhere in the project (screenshots, reference pictures). The app's own
+# images are .svg files in public/ and aren't affected.
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.gif
+*.heic
+# Except the model pictures CarPick ships with.
+!/public/cars/*
+
+# Firebase emulator logs
+*-debug.log
+
+# Local secrets and notes. .env.example is the only env file that's shared: every value in
+# it is empty.
+.env
+.env.*
+!.env.example
+CLAUDE.local.md
+
+# Session logs, kept out until they're ready to publish
+.claude-sessions/

@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 200">
+  <!-- CarPick's mascot: a small orange car (light mode; mascot-dark.svg is the dark-mode one) seen from the front. -->
+  <ellipse cx="120" cy="186" rx="92" ry="8" fill="#000000" opacity="0.28" />
+  <!-- Tires -->
+  <rect x="42" y="146" width="34" height="38" rx="9" fill="#121116" />
+  <rect x="164" y="146" width="34" height="38" rx="9" fill="#121116" />
+  <!-- Side mirrors -->
+  <rect x="34" y="88" width="26" height="14" rx="7" fill="#c2410c" />
+  <rect x="180" y="88" width="26" height="14" rx="7" fill="#c2410c" />
+  <!-- Roof and cabin -->
+  <path
+    d="M60 100 L78 50 Q82 40 94 40 L146 40 Q158 40 162 50 L180 100 Z"
+    fill="#f97316"
+  />
+  <!-- Windshield -->
+  <path
+    d="M76 96 L90 58 Q92 52 99 52 L141 52 Q148 52 150 58 L164 96 Z"
+    fill="#f1e7dc"
+  />
+  <path
+    d="M104 60 L94 88"
+    stroke="#ffffff"
+    stroke-width="5"
+    stroke-linecap="round"
+  />
+  <!-- Body -->
+  <rect x="28" y="92" width="184" height="68" rx="24" fill="#f97316" />
+  <path
+    d="M48 96 L192 96"
+    stroke="#fdba74"
+    stroke-width="4"
+    stroke-linecap="round"
+  />
+  <!-- Headlight eyes, glancing toward the headline -->
+  <circle cx="74" cy="122" r="19" fill="#fcf9f3" />
+  <circle cx="166" cy="122" r="19" fill="#fcf9f3" />
+  <circle cx="69" cy="124" r="9" fill="#1f1d24" />
+  <circle cx="161" cy="124" r="9" fill="#1f1d24" />
+  <circle cx="66" cy="120" r="3" fill="#ffffff" />
+  <circle cx="158" cy="120" r="3" fill="#ffffff" />
+  <!-- Grille smile -->
+  <path
+    d="M100 132 Q120 150 140 132"
+    fill="none"
+    stroke="#1f1d24"
+    stroke-width="6"
+    stroke-linecap="round"
+  />
+  <!-- Bumper and plate -->
+  <rect x="36" y="150" width="168" height="14" rx="7" fill="#2a2830" />
+  <rect x="104" y="149" width="32" height="16" rx="3" fill="#fcf9f3" />
+  <path
+    d="M112 157 L118 162 L128 152"
+    fill="none"
+    stroke="#047857"
+    stroke-width="3"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+</svg>

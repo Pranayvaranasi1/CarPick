@@ -1,0 +1,2185 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>CarPick</title>
+    <meta
+      name="description"
+      content="CarPick: compare used cars and find the best deal for you."
+    />
+    <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      // Applies the appearance before the page paints, so dark mode doesn't flash light:
+      // the user's saved pick, or the device's light/dark setting if they haven't picked.
+      // The key matches STORAGE_KEY in src/themeStore.ts.
+      try {
+        const saved = localStorage.getItem("carpick.theme");
+        const deviceDark = matchMedia("(prefers-color-scheme: dark)").matches;
+        if (saved === "dark" || (saved !== "light" && deviceDark)) {
+          document.documentElement.dataset.theme = "dark";
+        }
+      } catch {
+        // Storage can be blocked; the page just starts light.
+      }
+    </script>
+  </head>
+  <body>
+    <header class="top-nav">
+      <div class="nav-inner">
+        <a class="brand" href="#" aria-label="CarPick home">
+          <img
+            class="brand-logo"
+            src="/logo.svg"
+            alt=""
+            width="34"
+            height="34"
+          />
+          <span class="wordmark">Car<span>Pick</span></span>
+        </a>
+        <nav class="nav-links" aria-label="Main">
+          <a href="#shortlist-heading"
+            ><span class="nav-label">Shortlist</span>
+            <span class="nav-count" id="nav-count">0</span></a
+          >
+          <div class="car-tools">
+            <button
+              type="button"
+              class="car-tools-button"
+              id="car-tools-button"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="car-tools-menu"
+            >
+              Car tools
+              <span class="car-tools-caret" aria-hidden="true"></span>
+            </button>
+            <div
+              class="car-tools-menu"
+              id="car-tools-menu"
+              role="menu"
+              aria-labelledby="car-tools-button"
+              hidden
+            >
+              <button type="button" role="menuitem" id="nav-quiz-button">
+                <strong>Help me choose</strong>
+                <span>Answer a few questions, get 5 cars to look at</span>
+              </button>
+              <button type="button" role="menuitem" id="nav-service-button">
+                <strong>Service</strong>
+                <span>Shops near you for a saved car</span>
+              </button>
+              <button type="button" role="menuitem" id="nav-sell-button">
+                <strong>Sell early</strong>
+                <span>What you'd keep or owe if you sold it</span>
+              </button>
+              <button type="button" role="menuitem" id="nav-drives-button">
+                <strong>My drives</strong>
+                <span>How often you'd fill up or charge</span>
+              </button>
+              <button type="button" role="menuitem" id="nav-model-years-button">
+                <strong>Model years</strong>
+                <span>What changed from year to year</span>
+              </button>
+            </div>
+          </div>
+        </nav>
+        <button
+          type="button"
+          class="button-primary nav-add"
+          id="open-add-button"
+        >
+          Add a car
+        </button>
+        <button
+          type="button"
+          class="theme-switch"
+          id="theme-switch"
+          role="switch"
+          aria-checked="false"
+          aria-label="Dark mode"
+          title="Switch between light and dark"
+        >
+          <span class="theme-switch-icon" aria-hidden="true">☀️</span>
+          <span class="theme-switch-icon" aria-hidden="true">🌙</span>
+          <span class="theme-switch-knob" aria-hidden="true"></span>
+        </button>
+        <div class="account-corner">
+          <a class="button-secondary login-link" id="login-button" href="#login"
+            >Log in</a
+          >
+          <div class="account-wrap" id="account-wrap" hidden>
+            <button
+              type="button"
+              class="account-button"
+              id="account-button"
+              aria-haspopup="menu"
+              aria-expanded="false"
+              aria-controls="account-menu"
+              aria-label="Account"
+            >
+              <span id="account-initial" aria-hidden="true">…</span>
+            </button>
+            <div class="account-menu" id="account-menu" role="menu" hidden>
+              <p class="account-email" id="account-email">Your account</p>
+              <p class="account-sync" id="account-sync" role="status"></p>
+              <button type="button" role="menuitem" id="sign-out-button">
+                Sign out
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section class="hero" id="hero" aria-labelledby="hero-heading">
+      <div class="hero-inner">
+        <div class="hero-copy">
+          <h1 id="hero-heading">Find the best deal on your next used car</h1>
+          <p class="hero-lead">
+            Save the listings you find, and CarPick scores each one on price,
+            mileage and year against the rest.
+          </p>
+          <div class="hero-actions">
+            <button type="button" class="button-primary" id="hero-add-button">
+              Add a car
+            </button>
+            <a class="hero-link" href="#how-it-works">How scoring works</a>
+          </div>
+        </div>
+        <img
+          class="hero-mascot"
+          src="/mascot.svg"
+          alt=""
+          width="240"
+          height="200"
+        />
+      </div>
+    </section>
+
+    <main class="dashboard" id="dashboard">
+      <div class="page-head">
+        <div>
+          <h2 id="shortlist-heading">
+            My shortlist
+            <span class="title-count" id="title-count"></span>
+          </h2>
+          <p class="page-sub">
+            Every car you're considering, scored against the others on what
+            matters to you.
+          </p>
+        </div>
+      </div>
+
+      <section
+        class="empty-state"
+        id="empty-message"
+        aria-labelledby="empty-heading"
+      >
+        <img src="/logo.svg" alt="" width="64" height="64" />
+        <h2 id="empty-heading">Start your shortlist</h2>
+        <p>
+          Found a car on Autotrader, CarGurus or Facebook Marketplace? Save it
+          here with its price and mileage. Add two or more and CarPick rates
+          each one against the others as a great, good, fair or poor deal.
+        </p>
+        <button type="button" class="button-primary" id="empty-add-button">
+          Add your first car
+        </button>
+      </section>
+
+      <section
+        class="price-alert"
+        id="price-alert"
+        aria-labelledby="price-alert-heading"
+        hidden
+      >
+        <div class="price-alert-head">
+          <h2 class="price-alert-heading" id="price-alert-heading">
+            Price alerts
+          </h2>
+          <span
+            class="price-alert-when"
+            id="price-alert-when"
+            role="status"
+          ></span>
+          <button type="button" class="button-secondary" id="check-prices">
+            Check prices now
+          </button>
+        </div>
+        <p class="price-alert-body">
+          <strong id="price-alert-title"></strong>
+          <span id="price-alert-cars"></span>
+        </p>
+      </section>
+
+      <ul class="stats" id="stats" aria-label="Shortlist summary" hidden>
+        <li class="stat">
+          <span class="stat-label">Cars saved</span>
+          <strong class="stat-value" id="stat-count"></strong>
+        </li>
+        <li class="stat">
+          <span class="stat-label">Price range</span>
+          <strong class="stat-value" id="stat-price"></strong>
+        </li>
+        <li class="stat">
+          <span class="stat-label">Average mileage</span>
+          <strong class="stat-value" id="stat-mileage"></strong>
+        </li>
+        <li class="stat stat-top">
+          <span class="stat-label">Top pick</span>
+          <strong class="stat-value" id="stat-top"></strong>
+          <span class="stat-note" id="stat-top-note"></span>
+        </li>
+      </ul>
+
+      <div class="workspace" id="workspace" hidden>
+        <div
+          class="toolbar"
+          role="search"
+          aria-label="Search and filter your cars"
+        >
+          <label class="visually-hidden" for="car-search"
+            >Search your cars</label
+          >
+          <input
+            type="search"
+            id="car-search"
+            placeholder="Search by make, model, year or ZIP"
+            autocomplete="off"
+          />
+          <button
+            type="button"
+            class="button-secondary filters-toggle"
+            id="filters-toggle"
+            aria-controls="sidebar"
+            aria-expanded="false"
+          >
+            Filters
+            <span class="filters-count" id="filters-count" hidden></span>
+          </button>
+          <div class="view-switch" role="group" aria-label="Show cars as">
+            <button type="button" id="view-list" aria-pressed="true">
+              List
+            </button>
+            <button type="button" id="view-map" aria-pressed="false">
+              Map
+            </button>
+          </div>
+          <label class="sort-control"
+            >Sort by
+            <select id="sort-order">
+              <option value="best">Best deal</option>
+              <option value="price">Lowest price</option>
+              <option value="mileage">Lowest mileage</option>
+              <option value="newest">Newest</option>
+            </select></label
+          >
+        </div>
+        <div class="active-filters" id="active-filters" hidden>
+          <ul id="active-filter-list" aria-label="Filters that are on"></ul>
+          <button type="button" class="clear-all" id="clear-all-filters">
+            Clear all
+          </button>
+        </div>
+        <aside class="sidebar" id="sidebar" aria-label="Filters and priorities">
+          <div class="panel">
+            <h2 class="panel-title">Type, price, mileage and distance</h2>
+            <div
+              class="filter-row"
+              role="group"
+              aria-label="Type, price, mileage and distance"
+            >
+              <label class="visually-hidden" for="type-filter">Type</label>
+              <select id="type-filter"></select>
+              <label class="visually-hidden" for="price-filter">Price</label>
+              <select id="price-filter"></select>
+              <label class="visually-hidden" for="mileage-filter"
+                >Mileage</label
+              >
+              <select id="mileage-filter"></select>
+              <span class="distance-filter">
+                <label class="visually-hidden" for="distance">Distance</label>
+                <select id="distance">
+                  <option value="">Any distance</option>
+                  <option value="5">Within 5 miles</option>
+                  <option value="15">Within 15 miles</option>
+                  <option value="30">Within 30 miles</option>
+                  <option value="50">Within 50 miles</option>
+                  <option value="100">Within 100 miles</option>
+                </select>
+                <label for="home-zip">of ZIP</label>
+                <input
+                  id="home-zip"
+                  inputmode="numeric"
+                  maxlength="5"
+                  placeholder="47901"
+                  autocomplete="postal-code"
+                  aria-describedby="distance-status"
+                />
+              </span>
+            </div>
+            <p class="field-note" id="distance-status" aria-live="polite"></p>
+          </div>
+          <fieldset class="panel" id="deal-filter" hidden>
+            <legend class="panel-title">Deal vs your saved cars</legend>
+            <label class="filter-option">
+              <input type="checkbox" value="great" />
+              <span class="deal-meter deal-great" aria-hidden="true"
+                ><span></span><span></span><span></span><span></span
+              ></span>
+              Great deal
+              <span class="filter-count" id="filter-count-great"></span>
+            </label>
+            <label class="filter-option">
+              <input type="checkbox" value="good" />
+              <span class="deal-meter deal-good" aria-hidden="true"
+                ><span></span><span></span><span></span><span></span
+              ></span>
+              Good deal
+              <span class="filter-count" id="filter-count-good"></span>
+            </label>
+            <label class="filter-option">
+              <input type="checkbox" value="fair" />
+              <span class="deal-meter deal-fair" aria-hidden="true"
+                ><span></span><span></span><span></span><span></span
+              ></span>
+              Fair deal
+              <span class="filter-count" id="filter-count-fair"></span>
+            </label>
+            <label class="filter-option">
+              <input type="checkbox" value="poor" />
+              <span class="deal-meter deal-poor" aria-hidden="true"
+                ><span></span><span></span><span></span><span></span
+              ></span>
+              Poor deal
+              <span class="filter-count" id="filter-count-poor"></span>
+            </label>
+          </fieldset>
+          <div class="panel">
+            <fieldset class="weights">
+              <legend class="panel-title">Your priorities</legend>
+              <div class="weight">
+                <label class="priority-toggle"
+                  ><input type="checkbox" id="priority-price-on" /> Price</label
+                >
+                <input
+                  type="range"
+                  id="weight-price"
+                  min="1"
+                  max="10"
+                  step="1"
+                  aria-label="Show price rated at least"
+                />
+                <output id="weight-price-value" for="weight-price"></output>
+              </div>
+              <div class="weight">
+                <label class="priority-toggle"
+                  ><input type="checkbox" id="priority-mileage-on" />
+                  Mileage</label
+                >
+                <input
+                  type="range"
+                  id="weight-mileage"
+                  min="1"
+                  max="10"
+                  step="1"
+                  aria-label="Show mileage rated at least"
+                />
+                <output id="weight-mileage-value" for="weight-mileage"></output>
+              </div>
+              <div class="weight weight-years">
+                <span class="priority-years-label">Year</span>
+                <label class="year-end"
+                  >From
+                  <select
+                    id="year-from"
+                    aria-label="Show cars from year"
+                  ></select
+                ></label>
+                <label class="year-end"
+                  >To
+                  <select
+                    id="year-to"
+                    aria-label="Show cars up to year"
+                  ></select
+                ></label>
+              </div>
+            </fieldset>
+            <p class="panel-note">
+              Price and mileage are scored 1–10 against real listings of the
+              same model near each car (10 is best). Turn one on to show only
+              cars at that score or higher. Pick a From year alone for one year,
+              or a To year too for a range.
+            </p>
+          </div>
+          <div class="panel">
+            <h2 class="panel-title" id="must-haves-heading">Your must-haves</h2>
+            <p class="panel-note feature-note">
+              Pick a feature to show only cars that have it: marked Has it in
+              their checklist, or confirmed by their dealer listing or VIN.
+              Unpick it to see every car again.
+            </p>
+            <div
+              class="feature-picks"
+              id="feature-picks"
+              role="group"
+              aria-labelledby="must-haves-heading"
+            ></div>
+            <ul
+              class="dealbreaker-list"
+              id="dealbreaker-list"
+              aria-label="Dealbreaker or nice to have"
+            ></ul>
+            <form class="feature-add" id="feature-add-form" novalidate>
+              <label for="feature-new" class="visually-hidden"
+                >Add your own must-have</label
+              >
+              <input
+                id="feature-new"
+                maxlength="40"
+                autocomplete="off"
+                placeholder="Add your own"
+                aria-describedby="feature-error"
+              />
+              <button type="submit" class="button-secondary">Add</button>
+            </form>
+            <p class="error" aria-live="polite" id="feature-error"></p>
+          </div>
+        </aside>
+        <div class="results">
+          <p class="results-summary" id="results-summary" role="status"></p>
+          <p class="score-note">
+            Deal scores (0–100) compare each car with your other saved cars, not
+            market prices.
+          </p>
+          <section
+            class="map-panel"
+            id="map-panel"
+            hidden
+            aria-label="Map of your cars"
+          >
+            <div class="car-map" id="car-map"></div>
+            <p class="map-note" id="map-note" role="status"></p>
+          </section>
+          <ul class="tile-grid" id="listing-list"></ul>
+          <div
+            class="must-hidden"
+            id="must-hidden"
+            aria-live="polite"
+            hidden
+          ></div>
+          <div class="no-matches" id="no-matches" hidden>
+            <p id="no-matches-text"></p>
+            <button
+              type="button"
+              class="button-secondary"
+              id="clear-filter-button"
+            >
+              Show all cars
+            </button>
+          </div>
+
+          <section
+            class="comparison"
+            id="comparison-section"
+            aria-labelledby="comparison-heading"
+            hidden
+          >
+            <div class="comparison-head">
+              <h2 id="comparison-heading">Side-by-side comparison</h2>
+              <p class="hint" id="score-hint"></p>
+            </div>
+            <div class="winner" id="winner" role="status" hidden>
+              <div>
+                <span class="winner-label" id="winner-label"
+                  >Best deal for you</span
+                >
+                <strong class="winner-name" id="winner-name"></strong>
+              </div>
+              <span class="winner-score" id="winner-score"></span>
+              <p class="winner-why" id="winner-why"></p>
+            </div>
+            <section
+              class="upgrade"
+              id="upgrade"
+              aria-labelledby="upgrade-heading"
+              hidden
+            >
+              <div class="upgrade-head">
+                <h3 id="upgrade-heading">Is the upgrade worth it?</h3>
+                <div class="upgrade-pick" id="upgrade-pick" hidden>
+                  <label for="upgrade-a">Weigh</label>
+                  <select id="upgrade-a"></select>
+                  <label for="upgrade-b">against</label>
+                  <select id="upgrade-b"></select>
+                </div>
+              </div>
+              <p class="upgrade-gap" id="upgrade-gap"></p>
+              <p class="upgrade-cars" id="upgrade-cars"></p>
+              <ul class="upgrade-key" id="upgrade-key"></ul>
+              <p class="upgrade-rates" id="upgrade-rates"></p>
+              <h4 class="upgrade-more-heading">Fuel and safety</h4>
+              <p class="upgrade-more-note" id="upgrade-more-note"></p>
+              <div class="upgrade-groups" id="upgrade-groups">
+                <section
+                  class="upgrade-group"
+                  aria-labelledby="upgrade-better-heading"
+                >
+                  <h4 id="upgrade-better-heading">What improves</h4>
+                  <ul class="upgrade-items" id="upgrade-better"></ul>
+                </section>
+                <section
+                  class="upgrade-group"
+                  aria-labelledby="upgrade-worse-heading"
+                >
+                  <h4 id="upgrade-worse-heading">Trade-offs</h4>
+                  <ul class="upgrade-items" id="upgrade-worse"></ul>
+                </section>
+              </div>
+            </section>
+            <p
+              class="quote-warning"
+              id="quote-warning"
+              role="status"
+              hidden
+            ></p>
+            <p
+              class="quote-warning"
+              id="repairs-warning"
+              role="status"
+              hidden
+            ></p>
+            <div class="table-scroll">
+              <table id="comparison-table"></table>
+            </div>
+            <p class="hint comparison-source">
+              Specs (engine, transmission, MPG, fuel cost) come from
+              <a
+                href="https://www.fueleconomy.gov/"
+                target="_blank"
+                rel="noopener"
+                >fueleconomy.gov</a
+              >, run by the US EPA and Department of Energy. A car saved without
+              a version shows the range across its versions.
+            </p>
+            <p class="hint comparison-source">
+              Safety rating (overall crash-test stars) and recalls for each
+              model year come from
+              <a href="https://www.nhtsa.gov/" target="_blank" rel="noopener"
+                >NHTSA</a
+              >, the US government's vehicle safety agency. They don't change
+              the score. Recalls are usually fixed for free; check a car's VIN
+              at
+              <a
+                href="https://www.nhtsa.gov/recalls"
+                target="_blank"
+                rel="noopener"
+                >nhtsa.gov/recalls</a
+              >
+              to see if its repairs were done.
+            </p>
+          </section>
+        </div>
+      </div>
+
+      <section class="how" id="how-it-works" aria-labelledby="how-heading">
+        <h2 id="how-heading">How CarPick scores cars</h2>
+        <div class="how-cards">
+          <article class="how-card" aria-labelledby="how-market-heading">
+            <h3 id="how-market-heading">Market scores</h3>
+            <p class="how-lead">
+              Price and mileage are each rated 1 to 10 against similar dealer
+              listings near the car. 10 is best.
+            </p>
+            <ul class="how-points">
+              <li>
+                <strong>Price 10</strong>: asks less than almost all of them
+              </li>
+              <li><strong>Mileage 10</strong>: fewer miles than almost all</li>
+              <li>Click a score on a car to see the listings behind it</li>
+            </ul>
+            <details class="how-more">
+              <summary>
+                <span class="how-more-show">Show details</span>
+                <span class="how-more-hide">Hide details</span>
+              </summary>
+              <p>
+                Similar means the same model for sale used at dealers within 100
+                miles of the car (300 if that finds too few). For price: a year
+                either side, within 25,000 miles of yours, and the same body
+                style. For mileage: a year either side, any price. A score needs
+                at least 5 similar listings; with fewer, the card shows a dash.
+              </p>
+              <p>
+                Turn a score on under Your priorities to show only cars at that
+                score or higher. Scores are looked up again after two weeks, or
+                when you change a car's price, ZIP or type.
+              </p>
+            </details>
+          </article>
+          <article class="how-card" aria-labelledby="how-shortlist-heading">
+            <h3 id="how-shortlist-heading">Shortlist score</h3>
+            <p class="how-lead">
+              The 0 to 100 score ranks the cars you saved against each other. It
+              needs at least two cars.
+            </p>
+            <dl class="deal-scale">
+              <div>
+                <dt>
+                  <span class="deal-meter deal-great" aria-hidden="true"
+                    ><span></span><span></span><span></span><span></span
+                  ></span>
+                  Great deal
+                </dt>
+                <dd>80 to 100</dd>
+              </div>
+              <div>
+                <dt>
+                  <span class="deal-meter deal-good" aria-hidden="true"
+                    ><span></span><span></span><span></span><span></span
+                  ></span>
+                  Good deal
+                </dt>
+                <dd>50 to 79</dd>
+              </div>
+              <div>
+                <dt>
+                  <span class="deal-meter deal-fair" aria-hidden="true"
+                    ><span></span><span></span><span></span><span></span
+                  ></span>
+                  Fair deal
+                </dt>
+                <dd>25 to 49</dd>
+              </div>
+              <div>
+                <dt>
+                  <span class="deal-meter deal-poor" aria-hidden="true"
+                    ><span></span><span></span><span></span><span></span
+                  ></span>
+                  Poor deal
+                </dt>
+                <dd>Under 25</dd>
+              </div>
+            </dl>
+            <details class="how-more">
+              <summary>
+                <span class="how-more-show">Show details</span>
+                <span class="how-more-hide">Hide details</span>
+              </summary>
+              <p>
+                For price, mileage and year, the best of your saved cars earns
+                full points and the worst earns none, with the rest in between.
+                Price counts most (8), then mileage (3) and year (3), and the
+                points add up to 100.
+              </p>
+              <p>
+                So a "great deal" means great among the cars you saved, not
+                against the whole market; the market scores cover that. Save a
+                few similar cars for a fair comparison.
+              </p>
+            </details>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <main
+      class="login-page"
+      id="login-page"
+      aria-labelledby="login-heading"
+      hidden
+    >
+      <div class="login-card">
+        <img class="login-logo" src="/logo.svg" alt="" width="56" height="56" />
+        <h1 id="login-heading">Log in to CarPick</h1>
+        <p class="login-sub">
+          Keep your shortlist, notes, saved searches and settings on every
+          device.
+        </p>
+        <div class="login-setup" id="login-setup" hidden>
+          <p>
+            Sign-in isn't set up yet: CarPick needs its Firebase project in
+            <code>.env</code>. Until then everything you save stays in this
+            browser.
+          </p>
+          <a class="button-secondary" href="#">Back to CarPick</a>
+        </div>
+        <div class="login-main" id="login-main">
+          <div class="login-tabs" role="group" aria-label="Log in or sign up">
+            <button type="button" id="login-tab" aria-pressed="true">
+              Log in
+            </button>
+            <button type="button" id="signup-tab" aria-pressed="false">
+              Sign up
+            </button>
+          </div>
+          <form class="login-form" id="login-form" novalidate>
+            <label for="login-email">Email</label>
+            <input
+              id="login-email"
+              type="email"
+              autocomplete="email"
+              required
+            />
+            <label for="login-password">Password</label>
+            <input
+              id="login-password"
+              type="password"
+              autocomplete="current-password"
+              minlength="6"
+              required
+              aria-describedby="login-password-note"
+            />
+            <p class="field-note" id="login-password-note" hidden>
+              At least 6 characters.
+            </p>
+            <button type="submit" class="button-primary" id="login-submit">
+              Log in
+            </button>
+            <button type="button" class="link-button" id="forgot-password">
+              Forgot password?
+            </button>
+          </form>
+          <!-- Shown by renderLoginPage only when VITE_SIGNIN_GOOGLE / VITE_SIGNIN_APPLE are "true". -->
+          <p class="login-or" hidden><span>or</span></p>
+          <button type="button" class="login-provider" id="google-login" hidden>
+            Continue with Google
+          </button>
+          <button type="button" class="login-provider" id="apple-login" hidden>
+            Continue with Apple
+          </button>
+          <p class="error" id="login-error" aria-live="polite"></p>
+          <p class="status" id="login-status" role="status"></p>
+        </div>
+        <a class="link-button login-back" href="#"
+          >Keep using CarPick as a guest</a
+        >
+      </div>
+    </main>
+    <main class="add-page" id="add-page" aria-labelledby="add-heading" hidden>
+      <div class="add-page-inner">
+        <a class="back-link" href="#">← Back to shortlist</a>
+        <h1 id="add-heading">Add a car</h1>
+        <p class="page-sub">
+          Save a listing you found, and CarPick scores it against the rest of
+          your shortlist.
+        </p>
+        <section class="browse" aria-labelledby="browse-heading">
+          <h2 id="browse-heading">What type of car?</h2>
+          <p class="browse-hint">
+            Pick a type first, and the Make and Model lists below show only that
+            type. Not sure? Skip it.
+          </p>
+          <ul class="type-tiles" id="type-tiles"></ul>
+        </section>
+        <section class="add-search" aria-labelledby="add-search-heading">
+          <h2 id="add-search-heading">Find it at a dealer</h2>
+          <p class="browse-hint">
+            Pick the make and model, then the listing you found. CarPick fills
+            in the form with its price, miles, photo and dealer.
+          </p>
+          <p class="similar-note" id="similar-note" hidden>
+            <span id="similar-text"></span>
+            <button type="button" class="link-button" id="similar-clear">
+              Start blank
+            </button>
+          </p>
+          <div class="saved-searches" id="saved-searches" hidden>
+            <h3 class="saved-searches-title" id="saved-searches-heading">
+              Your saved searches
+            </h3>
+            <ul
+              id="saved-search-list"
+              aria-labelledby="saved-searches-heading"
+            ></ul>
+          </div>
+          <form
+            class="find-form add-search-form"
+            id="add-search-form"
+            novalidate
+          >
+            <div class="field">
+              <label for="add-search-make">Make</label>
+              <select id="add-search-make"></select>
+            </div>
+            <div class="field">
+              <label for="add-search-model">Model</label>
+              <select id="add-search-model" disabled></select>
+            </div>
+            <div class="field">
+              <label for="add-search-zip">ZIP code</label>
+              <input
+                id="add-search-zip"
+                inputmode="numeric"
+                maxlength="5"
+                autocomplete="postal-code"
+                placeholder="5-digit ZIP"
+              />
+            </div>
+            <div class="field">
+              <label for="add-search-radius">How far</label>
+              <select id="add-search-radius">
+                <option value="10">Within 10 miles</option>
+                <option value="25">Within 25 miles</option>
+                <option value="50" selected>Within 50 miles</option>
+                <option value="100">Within 100 miles</option>
+              </select>
+            </div>
+            <div class="search-buttons">
+              <button
+                type="submit"
+                class="button-primary"
+                id="add-search-button"
+              >
+                Search
+              </button>
+              <button
+                type="button"
+                class="button-secondary"
+                id="save-search-button"
+                aria-expanded="false"
+                aria-controls="save-search-form"
+              >
+                Save search
+              </button>
+            </div>
+          </form>
+          <form
+            class="save-search-form"
+            id="save-search-form"
+            novalidate
+            hidden
+          >
+            <label for="save-search-name">Name this search</label>
+            <div class="save-search-row">
+              <input
+                id="save-search-name"
+                maxlength="40"
+                autocomplete="off"
+                aria-describedby="save-search-error"
+              />
+              <button type="submit" class="button-primary">Save</button>
+              <button
+                type="button"
+                class="button-secondary"
+                id="save-search-cancel"
+              >
+                Cancel
+              </button>
+            </div>
+            <p class="error" id="save-search-error" aria-live="polite"></p>
+          </form>
+          <p class="error" id="add-search-error" aria-live="polite"></p>
+          <p
+            class="find-summary"
+            id="add-search-summary"
+            aria-live="polite"
+          ></p>
+          <ul class="find-results" id="add-search-results"></ul>
+          <button
+            type="button"
+            class="button-secondary find-more"
+            id="add-search-more"
+            hidden
+          >
+            Show more
+          </button>
+          <p class="add-manually-row">
+            Can't find it at a dealer?
+            <button
+              type="button"
+              class="link-button"
+              id="add-manually"
+              aria-expanded="false"
+              aria-controls="manual-form"
+            >
+              Add manually
+            </button>
+          </p>
+        </section>
+        <div class="add-card" id="manual-form" hidden>
+          <form id="listing-form" class="form-grid" novalidate>
+            <div class="field field-third">
+              <label for="year">Year</label>
+              <select
+                id="year"
+                name="year"
+                aria-describedby="year-error"
+              ></select>
+              <p class="error" aria-live="polite" id="year-error"></p>
+            </div>
+            <div class="field field-third">
+              <label for="make">Make</label>
+              <select
+                id="make"
+                name="make"
+                aria-describedby="make-error"
+              ></select>
+              <input
+                id="make-other"
+                aria-label="Make (type it)"
+                aria-describedby="make-error"
+                placeholder="Type the make"
+                autocomplete="off"
+                hidden
+              />
+              <p class="error" aria-live="polite" id="make-error"></p>
+            </div>
+            <div class="field field-third">
+              <label for="model" id="model-label">Model</label>
+              <select
+                id="model"
+                name="model"
+                aria-describedby="model-note model-error"
+              ></select>
+              <input
+                id="model-other"
+                aria-label="Model (type it)"
+                aria-describedby="model-note model-error"
+                placeholder="Type the model"
+                autocomplete="off"
+                hidden
+              />
+              <p class="field-note" aria-live="polite" id="model-note"></p>
+              <p class="error" aria-live="polite" id="model-error"></p>
+            </div>
+            <!-- Type is picked with the tiles above; this keeps the value for the form. -->
+            <div class="field field-half" id="bodyType-field" hidden>
+              <label for="bodyType"
+                >Type <span class="optional">(optional)</span></label
+              >
+              <select
+                id="bodyType"
+                name="bodyType"
+                aria-describedby="bodyType-note bodyType-error"
+              ></select>
+              <p class="field-note" aria-live="polite" id="bodyType-note">
+                Filled in for pickups and SUVs. Pick it for other cars.
+              </p>
+              <p class="error" aria-live="polite" id="bodyType-error"></p>
+            </div>
+            <figure class="model-preview field-full" id="model-preview" hidden>
+              <img id="model-preview-image" alt="" />
+            </figure>
+            <div class="field field-full" id="specs-field" hidden>
+              <label for="specsId"
+                >Version <span class="optional">(optional)</span></label
+              >
+              <select
+                id="specsId"
+                name="specsId"
+                aria-describedby="specsId-note specsId-error"
+              ></select>
+              <p class="field-note" aria-live="polite" id="specsId-note"></p>
+              <p class="error" aria-live="polite" id="specsId-error"></p>
+            </div>
+            <div class="field field-half">
+              <label for="price">Price ($)</label>
+              <input
+                id="price"
+                name="price"
+                aria-describedby="price-error"
+                inputmode="decimal"
+              />
+              <p class="error" aria-live="polite" id="price-error"></p>
+            </div>
+            <div class="field field-half">
+              <label for="mileage">Mileage</label>
+              <input
+                id="mileage"
+                name="mileage"
+                aria-describedby="mileage-error"
+                inputmode="numeric"
+              />
+              <p class="error" aria-live="polite" id="mileage-error"></p>
+            </div>
+            <div class="field field-half">
+              <label for="location">ZIP code</label>
+              <input
+                id="location"
+                name="location"
+                aria-describedby="location-hint location-error"
+                inputmode="numeric"
+                maxlength="5"
+                autocomplete="off"
+                required
+              />
+              <p class="field-note" id="location-hint">
+                Where the car is for sale, so it shows on the map and in
+                distance searches.
+              </p>
+              <p class="error" aria-live="polite" id="location-error"></p>
+            </div>
+            <div class="field field-half">
+              <label for="alertDrop">Price alert</label>
+              <select
+                id="alertDrop"
+                name="alertDrop"
+                aria-describedby="alertDrop-hint alertDrop-error"
+              >
+                <option value="">No alert</option>
+                <option value="500">$500 below the price</option>
+                <option value="1000">$1,000 below the price</option>
+                <option value="2000">$2,000 below the price</option>
+                <option value="3000">$3,000 below the price</option>
+                <option value="5000">$5,000 below the price</option>
+                <option value="custom">Custom amount…</option>
+              </select>
+              <input
+                id="alertPrice"
+                name="alertPrice"
+                aria-label="Alert me below ($)"
+                aria-describedby="alertPrice-error"
+                inputmode="decimal"
+                placeholder="Alert me below, like 12,000"
+                hidden
+              />
+              <p class="error" aria-live="polite" id="alertPrice-error"></p>
+              <p class="field-note" id="alertDrop-hint">
+                CarPick flags the car when its price drops this far.
+              </p>
+              <p class="error" aria-live="polite" id="alertDrop-error"></p>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="button-primary">Save car</button>
+              <p class="status" id="form-status" role="status"></p>
+            </div>
+          </form>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner">
+        <a class="brand" href="#" aria-label="Back to top">
+          <img
+            class="brand-logo"
+            src="/logo.svg"
+            alt=""
+            width="28"
+            height="28"
+          />
+          <span class="wordmark">Car<span>Pick</span></span>
+        </a>
+        <p>
+          Make and model lists from the
+          <a
+            href="https://vpic.nhtsa.dot.gov/api/"
+            target="_blank"
+            rel="noopener"
+            >NHTSA vPIC database</a
+          >. Maps from
+          <a
+            href="https://www.openstreetmap.org/copyright"
+            target="_blank"
+            rel="noopener"
+            >OpenStreetMap</a
+          >. Your cars are saved only in this browser.
+        </p>
+      </div>
+    </footer>
+
+    <dialog
+      class="add-dialog quiz-dialog"
+      id="quiz-dialog"
+      aria-labelledby="quiz-heading"
+    >
+      <div class="dialog-head">
+        <h2 id="quiz-heading">Help me choose</h2>
+        <button type="button" class="dialog-close" id="close-quiz-button">
+          Close
+        </button>
+      </div>
+      <form id="quiz-form" class="quiz-body" novalidate>
+        <p class="quiz-progress" id="quiz-progress"></p>
+        <fieldset class="quiz-step" data-step="0">
+          <legend>What's your budget?</legend>
+          <label class="quiz-option"
+            ><input type="radio" name="budget" value="0-20000" /><span
+              >$0 – $20,000</span
+            ></label
+          >
+          <label class="quiz-option"
+            ><input type="radio" name="budget" value="20000-40000" /><span
+              >$20,000 – $40,000</span
+            ></label
+          >
+          <label class="quiz-option"
+            ><input type="radio" name="budget" value="40000-60000" /><span
+              >$40,000 – $60,000</span
+            ></label
+          >
+          <label class="quiz-option"
+            ><input type="radio" name="budget" value="60000-80000" /><span
+              >$60,000 – $80,000</span
+            ></label
+          >
+          <label class="quiz-option"
+            ><input type="radio" name="budget" value="custom" /><span
+              >Enter my own range</span
+            ></label
+          >
+          <div class="quiz-custom" id="quiz-custom" hidden>
+            <label for="budgetFrom">From ($)</label>
+            <input
+              id="budgetFrom"
+              name="budgetFrom"
+              inputmode="decimal"
+              placeholder="10,000"
+            />
+            <label for="budgetTo">To ($)</label>
+            <input
+              id="budgetTo"
+              name="budgetTo"
+              inputmode="decimal"
+              placeholder="20,000"
+            />
+            <p class="field-note">Leave one blank for no limit on that side.</p>
+          </div>
+        </fieldset>
+        <fieldset class="quiz-step" data-step="1" hidden>
+          <legend>How much do you drive in a year?</legend>
+          <label class="quiz-option"
+            ><input type="radio" name="yearlyMiles" value="low" /><span
+              >Under 5,000 miles</span
+            ></label
+          >
+          <label class="quiz-option"
+            ><input type="radio" name="yearlyMiles" value="medium" /><span
+              >5,000 to 12,000 miles</span
+            ></label
+          >
+          <label class="quiz-option"
+            ><input type="radio" name="yearlyMiles" value="high" /><span
+              >Over 12,000 miles</span
+            ></label
+          >
+        </fieldset>
+        <fieldset class="quiz-step" data-step="2" hidden>
+          <legend>Where do you mostly drive?</legend>
+          <label class="quiz-option"
+            ><input type="radio" name="roads" value="city" /><span
+              >In the city</span
+            ></label
+          >
+          <label class="quiz-option"
+            ><input type="radio" name="roads" value="highway" /><span
+              >On the highway</span
+            ></label
+          >
+          <label class="quiz-option"
+            ><input type="radio" name="roads" value="both" /><span
+              >A mix of both</span
+            ></label
+          >
+        </fieldset>
+        <fieldset class="quiz-step" data-step="3" hidden>
+          <legend>Do you drive in snow or on rough roads?</legend>
+          <label class="quiz-option"
+            ><input type="radio" name="snow" value="yes" /><span
+              >Yes, often</span
+            ></label
+          >
+          <label class="quiz-option"
+            ><input type="radio" name="snow" value="no" /><span
+              >No, not really</span
+            ></label
+          >
+        </fieldset>
+        <fieldset class="quiz-step" data-step="4" hidden>
+          <legend>What matters most to you?</legend>
+          <label class="quiz-option"
+            ><input type="radio" name="priority" value="price" /><span
+              >Paying the lowest price</span
+            ></label
+          >
+          <label class="quiz-option"
+            ><input type="radio" name="priority" value="running" /><span
+              >Spending the least on fuel</span
+            ></label
+          >
+          <label class="quiz-option"
+            ><input type="radio" name="priority" value="newest" /><span
+              >A newer car with fewer miles</span
+            ></label
+          >
+        </fieldset>
+        <p class="error" aria-live="polite" id="quiz-error"></p>
+        <div class="quiz-actions">
+          <button type="button" class="button-secondary" id="quiz-back">
+            Back
+          </button>
+          <button type="submit" class="button-primary" id="quiz-next">
+            Next
+          </button>
+        </div>
+      </form>
+      <div class="quiz-body quiz-result" id="quiz-result" hidden>
+        <p class="quiz-result-label">5 cars to look at</p>
+        <ol class="quiz-suggestions" id="quiz-suggestions"></ol>
+        <ul class="quiz-notes" id="quiz-notes"></ul>
+        <p class="field-note">
+          Prices are rough guides for typical used cars. Trim, miles and
+          condition change them a lot.
+        </p>
+        <div class="quiz-actions">
+          <button type="button" class="button-secondary" id="quiz-restart">
+            Start over
+          </button>
+        </div>
+      </div>
+    </dialog>
+    <dialog
+      class="add-dialog service-dialog drives-dialog"
+      id="model-years-dialog"
+      aria-labelledby="model-years-heading"
+    >
+      <div class="dialog-head">
+        <h2 id="model-years-heading">Model years</h2>
+        <button
+          type="button"
+          class="dialog-close"
+          id="close-model-years-button"
+        >
+          Close
+        </button>
+      </div>
+      <div class="service-body">
+        <p class="field-note">
+          Look up any car, saved or not, and see what changed in the years
+          around it.
+        </p>
+        <div class="model-years-pickers">
+          <div class="service-pick">
+            <label for="my-make">Make</label>
+            <select id="my-make"></select>
+          </div>
+          <div class="service-pick">
+            <label for="my-year">Year</label>
+            <select id="my-year"></select>
+          </div>
+          <div class="service-pick">
+            <label for="my-model">Model</label>
+            <select id="my-model" disabled></select>
+          </div>
+        </div>
+        <div class="model-years-result" id="my-result" aria-live="polite"></div>
+      </div>
+    </dialog>
+    <dialog
+      class="add-dialog service-dialog drives-dialog"
+      id="drives-dialog"
+      aria-labelledby="drives-heading"
+    >
+      <div class="dialog-head">
+        <h2 id="drives-heading">My drives</h2>
+        <button type="button" class="dialog-close" id="close-drives-button">
+          Close
+        </button>
+      </div>
+      <div class="service-body">
+        <div class="service-pick">
+          <label for="drives-car">Which car?</label>
+          <select id="drives-car"></select>
+        </div>
+        <div class="drive-summary">
+          <p class="drive-total" id="drive-total" aria-live="polite"></p>
+          <button
+            type="button"
+            class="button-secondary"
+            id="edit-drives-button"
+            aria-expanded="false"
+            aria-controls="drive-editor"
+          >
+            Edit drives
+          </button>
+        </div>
+        <section
+          class="drive-editor"
+          id="drive-editor"
+          aria-label="Your usual drives"
+          hidden
+        >
+          <p class="field-note">
+            Miles each way and the days you make the trip, there and back.
+          </p>
+          <ul class="drive-rows" id="drive-rows"></ul>
+          <button type="button" class="button-secondary" id="add-drive-button">
+            + Add a drive
+          </button>
+        </section>
+        <div
+          class="drive-answer-box"
+          id="drive-answer"
+          aria-live="polite"
+        ></div>
+      </div>
+    </dialog>
+    <dialog
+      class="add-dialog why-dialog"
+      id="why-dialog"
+      aria-labelledby="why-heading"
+    >
+      <div class="dialog-head">
+        <h2 id="why-heading">Why this score?</h2>
+        <button type="button" class="dialog-close" id="close-why-button">
+          Close
+        </button>
+      </div>
+      <div class="why-body" id="why-body"></div>
+    </dialog>
+    <dialog
+      class="add-dialog service-dialog"
+      id="sell-dialog"
+      aria-labelledby="sell-heading"
+    >
+      <div class="dialog-head">
+        <h2 id="sell-heading">What if I sell it early?</h2>
+        <button type="button" class="dialog-close" id="close-sell-button">
+          Close
+        </button>
+      </div>
+      <div class="service-body">
+        <div class="service-pick">
+          <label for="sell-car">Which car?</label>
+          <select id="sell-car"></select>
+        </div>
+        <div class="sell-loan">
+          <p class="sell-loan-text" id="sell-loan"></p>
+          <button type="button" class="button-secondary" id="sell-edit-loan">
+            Change the loan in Costs
+          </button>
+        </div>
+        <form class="loan-form" id="sell-form" novalidate>
+          <div class="loan-field">
+            <label for="sell-years">Sell after</label>
+            <select id="sell-years"></select>
+          </div>
+          <div class="loan-field">
+            <label for="sell-price">What you think it'll sell for ($)</label>
+            <input
+              id="sell-price"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="12,000"
+            />
+          </div>
+        </form>
+        <div class="loan-result" id="sell-result" aria-live="polite"></div>
+      </div>
+    </dialog>
+    <dialog
+      class="add-dialog service-dialog"
+      id="service-dialog"
+      aria-labelledby="service-heading"
+    >
+      <div class="dialog-head">
+        <h2 id="service-heading">Service</h2>
+        <button type="button" class="dialog-close" id="close-service-button">
+          Close
+        </button>
+      </div>
+      <div class="service-body">
+        <div class="service-pick">
+          <label for="service-car">Which car?</label>
+          <select id="service-car"></select>
+        </div>
+        <form class="service-home" id="service-home-form" novalidate>
+          <label for="service-zip">Your ZIP code</label>
+          <div class="service-search">
+            <input
+              id="service-zip"
+              inputmode="numeric"
+              maxlength="5"
+              autocomplete="postal-code"
+              placeholder="47901"
+              aria-describedby="service-zip-error"
+            />
+            <label class="visually-hidden" for="service-radius"
+              >How far to look</label
+            >
+            <select id="service-radius">
+              <option value="5">Within 5 mi</option>
+              <option value="15">Within 15 mi</option>
+              <option value="25">Within 25 mi</option>
+            </select>
+            <button type="submit" class="button-primary">Find dealers</button>
+          </div>
+          <p class="error" aria-live="polite" id="service-zip-error"></p>
+        </form>
+        <section aria-labelledby="saved-shops-heading">
+          <h3 class="details-subheading" id="saved-shops-heading">
+            Shops you saved for this car
+          </h3>
+          <ul class="shop-list" id="saved-shops"></ul>
+          <p class="error" aria-live="polite" id="service-error"></p>
+        </section>
+        <section aria-labelledby="dealers-heading">
+          <h3 class="details-subheading" id="dealers-heading">
+            Nearby dealers
+          </h3>
+          <p class="quote-note" id="dealers-status" role="status"></p>
+          <ul class="shop-list" id="dealer-list"></ul>
+          <p class="field-note">
+            From OpenStreetMap, which doesn't list every dealer. Miles are in a
+            straight line, so driving is farther.
+          </p>
+        </section>
+      </div>
+    </dialog>
+    <dialog
+      class="add-dialog details-dialog"
+      id="details-dialog"
+      aria-labelledby="details-heading"
+    >
+      <div class="dialog-head">
+        <h2 id="details-heading"></h2>
+        <button type="button" class="dialog-close" id="close-details-button">
+          Close
+        </button>
+      </div>
+      <div class="details-tabs" role="tablist" aria-label="Car details">
+        <button
+          type="button"
+          role="tab"
+          class="details-tab"
+          id="tab-specs"
+          data-tab="specs"
+          aria-controls="panel-specs"
+        >
+          Specs
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="details-tab"
+          id="tab-chart"
+          data-tab="chart"
+          aria-controls="panel-chart"
+        >
+          Price vs miles
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="details-tab"
+          id="tab-garage"
+          data-tab="garage"
+          aria-controls="panel-garage"
+        >
+          Garage
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="details-tab"
+          id="tab-costs"
+          data-tab="costs"
+          aria-controls="panel-costs"
+        >
+          Costs
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="details-tab"
+          id="tab-warranty"
+          data-tab="warranty"
+          aria-controls="panel-warranty"
+        >
+          Warranty
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="details-tab"
+          id="tab-quote"
+          data-tab="quote"
+          aria-controls="panel-quote"
+        >
+          Quote
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="details-tab"
+          id="tab-inspection"
+          data-tab="inspection"
+          aria-controls="panel-inspection"
+        >
+          Inspection
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="details-tab"
+          id="tab-drive"
+          data-tab="drive"
+          aria-controls="panel-drive"
+        >
+          Test drive
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="details-tab"
+          id="tab-checklist"
+          data-tab="checklist"
+          aria-controls="panel-checklist"
+        >
+          Checklist
+        </button>
+      </div>
+      <div
+        class="details-panel"
+        role="tabpanel"
+        id="panel-specs"
+        aria-labelledby="tab-specs"
+      >
+        <div id="specs-holder"></div>
+      </div>
+      <div
+        class="details-panel"
+        role="tabpanel"
+        id="panel-chart"
+        aria-labelledby="tab-chart"
+      >
+        <section class="price-chart" aria-labelledby="price-chart-heading">
+          <h3 class="details-subheading" id="price-chart-heading">
+            Price vs miles near this car
+          </h3>
+          <p class="browse-hint" id="price-chart-about"></p>
+          <div class="price-chart-holder" id="price-chart-holder"></div>
+          <p class="status" id="price-chart-status" role="status"></p>
+        </section>
+      </div>
+      <div
+        class="details-panel"
+        role="tabpanel"
+        id="panel-garage"
+        aria-labelledby="tab-garage"
+      >
+        <section class="garage-section" aria-labelledby="garage-heading">
+          <h3 class="details-subheading" id="garage-heading">
+            Will it fit in your garage?
+          </h3>
+          <form class="size-form" id="garage-form" novalidate>
+            <p class="size-form-title">Your garage (used for every car)</p>
+            <div class="size-row">
+              <span class="size-label" aria-hidden="true">Width</span>
+              <label class="size-box" for="garage-width-ft"
+                ><span class="visually-hidden">Garage width, feet</span
+                ><input
+                  id="garage-width-ft"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  placeholder="10"
+                /><span aria-hidden="true">ft</span></label
+              >
+              <label class="size-box" for="garage-width-in"
+                ><span class="visually-hidden">Garage width, inches</span
+                ><input
+                  id="garage-width-in"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  placeholder="6"
+                /><span aria-hidden="true">in</span></label
+              >
+            </div>
+            <div class="size-row">
+              <span class="size-label" aria-hidden="true">Depth</span>
+              <label class="size-box" for="garage-depth-ft"
+                ><span class="visually-hidden">Garage depth, feet</span
+                ><input
+                  id="garage-depth-ft"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  placeholder="20"
+                /><span aria-hidden="true">ft</span></label
+              >
+              <label class="size-box" for="garage-depth-in"
+                ><span class="visually-hidden">Garage depth, inches</span
+                ><input
+                  id="garage-depth-in"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  placeholder="0"
+                /><span aria-hidden="true">in</span></label
+              >
+            </div>
+            <p class="error" aria-live="polite" id="garage-error"></p>
+            <button type="submit" class="button-secondary">Save garage</button>
+          </form>
+          <form class="size-form" id="car-size-form" novalidate>
+            <p class="size-form-title">This car's size</p>
+            <div class="size-row">
+              <span class="size-label" aria-hidden="true">Length</span>
+              <label class="size-box" for="car-length"
+                ><span class="visually-hidden">Car length, inches</span
+                ><input
+                  id="car-length"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  placeholder="192.1"
+                /><span aria-hidden="true">in</span></label
+              >
+            </div>
+            <div class="size-row">
+              <span class="size-label" aria-hidden="true">Width</span>
+              <label class="size-box" for="car-width"
+                ><span class="visually-hidden"
+                  >Car width without mirrors, inches</span
+                ><input
+                  id="car-width"
+                  inputmode="decimal"
+                  autocomplete="off"
+                  placeholder="72.4"
+                /><span aria-hidden="true">in</span></label
+              >
+            </div>
+            <p class="field-note">
+              Use the "overall length" and "overall width" from the maker's
+              website or the window sticker. The width is usually without
+              mirrors.
+            </p>
+            <p class="error" aria-live="polite" id="car-size-error"></p>
+            <button type="submit" class="button-secondary">Save size</button>
+          </form>
+          <div
+            class="garage-result"
+            id="garage-result"
+            aria-live="polite"
+          ></div>
+        </section>
+      </div>
+      <div
+        class="details-panel"
+        role="tabpanel"
+        id="panel-costs"
+        aria-labelledby="tab-costs"
+      ></div>
+      <div
+        class="details-panel"
+        role="tabpanel"
+        id="panel-warranty"
+        aria-labelledby="tab-warranty"
+        hidden
+      ></div>
+      <div
+        class="details-panel"
+        role="tabpanel"
+        id="panel-quote"
+        aria-labelledby="tab-quote"
+      >
+        <p class="checklist-intro">
+          Type in the dealer's written quote to see what you'd really pay. Sales
+          tax is added to the price, doc fee and add-ons, but not to title and
+          registration.
+        </p>
+        <form id="quote-form" class="quote-form" novalidate>
+          <div class="quote-field">
+            <label for="quote-salePrice">Dealer's sale price ($)</label>
+            <input
+              id="quote-salePrice"
+              name="salePrice"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="17,000"
+              aria-describedby="quote-salePrice-error"
+            />
+            <p class="error" aria-live="polite" id="quote-salePrice-error"></p>
+          </div>
+          <div class="quote-field">
+            <label for="quote-docFee">Doc fee ($)</label>
+            <input
+              id="quote-docFee"
+              name="docFee"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="799"
+              aria-describedby="quote-docFee-error"
+            />
+            <p class="error" aria-live="polite" id="quote-docFee-error"></p>
+          </div>
+          <div class="quote-field">
+            <label for="quote-taxPercent">Sales tax (%)</label>
+            <input
+              id="quote-taxPercent"
+              name="taxPercent"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="6.25"
+              aria-describedby="quote-taxPercent-error"
+            />
+            <p class="error" aria-live="polite" id="quote-taxPercent-error"></p>
+          </div>
+          <div class="quote-field">
+            <label for="quote-titleFees">Title &amp; registration ($)</label>
+            <input
+              id="quote-titleFees"
+              name="titleFees"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="250"
+              aria-describedby="quote-titleFees-error"
+            />
+            <p class="error" aria-live="polite" id="quote-titleFees-error"></p>
+          </div>
+          <div class="quote-field">
+            <label for="quote-downPayment">Down payment ($)</label>
+            <input
+              id="quote-downPayment"
+              name="downPayment"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="3,000"
+              aria-describedby="quote-downPayment-error"
+            />
+            <p
+              class="error"
+              aria-live="polite"
+              id="quote-downPayment-error"
+            ></p>
+          </div>
+          <div class="quote-field">
+            <label for="quote-months">Loan length (months)</label>
+            <input
+              id="quote-months"
+              name="months"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="60"
+              aria-describedby="quote-months-error"
+            />
+            <p class="error" aria-live="polite" id="quote-months-error"></p>
+          </div>
+          <div class="quote-field">
+            <label for="quote-apr">APR (%)</label>
+            <input
+              id="quote-apr"
+              name="apr"
+              inputmode="decimal"
+              autocomplete="off"
+              placeholder="7.9"
+              aria-describedby="quote-apr-error"
+            />
+            <p class="error" aria-live="polite" id="quote-apr-error"></p>
+          </div>
+          <fieldset class="quote-addons">
+            <legend>Dealer add-ons</legend>
+            <ul class="quote-addon-rows" id="quote-addon-rows"></ul>
+            <button type="button" class="button-secondary" id="quote-add-addon">
+              + Add an add-on
+            </button>
+          </fieldset>
+          <div class="quote-result" id="quote-result" aria-live="polite"></div>
+          <p class="status" id="quote-status" role="status"></p>
+          <div class="form-actions">
+            <button
+              type="button"
+              class="button-secondary"
+              id="clear-quote-button"
+            >
+              Clear quote
+            </button>
+            <button type="submit" class="button-primary">Save quote</button>
+          </div>
+        </form>
+      </div>
+      <div
+        class="details-panel"
+        role="tabpanel"
+        id="panel-inspection"
+        aria-labelledby="tab-inspection"
+      >
+        <p class="checklist-intro">
+          Write down what the mechanic found and what each repair would cost.
+          Tick the ones that need doing right away: they're added to what this
+          car really costs, here and in Compare.
+        </p>
+        <form id="inspection-form" class="quote-form" novalidate>
+          <div class="quote-field inspection-notes-field">
+            <label for="inspection-notes">What the mechanic found</label>
+            <textarea
+              id="inspection-notes"
+              rows="4"
+              maxlength="2000"
+              placeholder="Front pads at 3 mm, small oil leak at the valve cover, tires OK"
+              aria-describedby="inspection-notes-error"
+            ></textarea>
+            <p class="error" aria-live="polite" id="inspection-notes-error"></p>
+          </div>
+          <fieldset class="quote-addons">
+            <legend>Repairs and estimates</legend>
+            <ul class="repair-rows" id="repair-rows"></ul>
+            <button type="button" class="button-secondary" id="add-repair">
+              + Add a repair
+            </button>
+          </fieldset>
+          <div
+            class="quote-result"
+            id="inspection-result"
+            aria-live="polite"
+          ></div>
+          <p class="status" id="inspection-status" role="status"></p>
+          <div class="form-actions">
+            <button
+              type="button"
+              class="button-secondary"
+              id="clear-inspection-button"
+            >
+              Clear inspection
+            </button>
+            <button type="submit" class="button-primary">
+              Save inspection
+            </button>
+          </div>
+        </form>
+      </div>
+      <div
+        class="details-panel"
+        role="tabpanel"
+        id="panel-drive"
+        aria-labelledby="tab-drive"
+      >
+        <form id="notes-form" class="form-grid" novalidate>
+          <fieldset class="notes-decision field-full">
+            <legend>Where do you stand?</legend>
+            <label class="quiz-option"
+              ><input type="radio" name="decision" value="interested" /><span
+                >Still interested</span
+              ></label
+            >
+            <label class="quiz-option"
+              ><input type="radio" name="decision" value="more-info" /><span
+                >Need more info</span
+              ></label
+            >
+            <label class="quiz-option"
+              ><input type="radio" name="decision" value="pass" /><span
+                >Pass</span
+              ></label
+            >
+          </fieldset>
+          <p
+            class="error field-full"
+            aria-live="polite"
+            id="decision-error"
+          ></p>
+          <div class="field field-full">
+            <label for="note-drove"
+              >How it drove <span class="optional">(optional)</span></label
+            >
+            <textarea
+              id="note-drove"
+              name="drove"
+              rows="3"
+              maxlength="1000"
+              placeholder="Acceleration, braking, steering, noise"
+              aria-describedby="drove-error"
+            ></textarea>
+            <p class="error" aria-live="polite" id="drove-error"></p>
+          </div>
+          <div class="field field-full">
+            <label for="note-comfort"
+              >Comfort <span class="optional">(optional)</span></label
+            >
+            <textarea
+              id="note-comfort"
+              name="comfort"
+              rows="3"
+              maxlength="1000"
+              placeholder="Seats, ride, space"
+              aria-describedby="comfort-error"
+            ></textarea>
+            <p class="error" aria-live="polite" id="comfort-error"></p>
+          </div>
+          <div class="field field-full">
+            <label for="note-visibility"
+              >Visibility <span class="optional">(optional)</span></label
+            >
+            <textarea
+              id="note-visibility"
+              name="visibility"
+              rows="3"
+              maxlength="1000"
+              placeholder="Blind spots, mirrors, camera"
+              aria-describedby="visibility-error"
+            ></textarea>
+            <p class="error" aria-live="polite" id="visibility-error"></p>
+          </div>
+          <div class="field field-full">
+            <label for="note-concerns"
+              >Concerns <span class="optional">(optional)</span></label
+            >
+            <textarea
+              id="note-concerns"
+              name="concerns"
+              rows="3"
+              maxlength="1000"
+              placeholder="Anything to check or ask about"
+              aria-describedby="concerns-error"
+            ></textarea>
+            <p class="error" aria-live="polite" id="concerns-error"></p>
+          </div>
+          <p class="status field-full" id="notes-status" role="status"></p>
+          <div class="form-actions">
+            <button
+              type="button"
+              class="button-secondary"
+              id="clear-notes-button"
+            >
+              Clear notes
+            </button>
+            <button type="submit" class="button-primary">Save notes</button>
+          </div>
+        </form>
+      </div>
+      <div
+        class="details-panel"
+        role="tabpanel"
+        id="panel-checklist"
+        aria-labelledby="tab-checklist"
+      >
+        <section
+          class="must-have-section"
+          aria-labelledby="car-must-haves-heading"
+        >
+          <h3 class="details-subheading" id="car-must-haves-heading">
+            Your must-haves
+          </h3>
+          <form class="vin-form" id="vin-form" novalidate>
+            <label for="vin-input">Check this car's VIN with NHTSA</label>
+            <div class="vin-row">
+              <input
+                id="vin-input"
+                maxlength="24"
+                autocomplete="off"
+                autocapitalize="characters"
+                spellcheck="false"
+                placeholder="17 characters, from the listing"
+                aria-describedby="vin-note vin-error"
+              />
+              <button type="submit" class="button-secondary" id="vin-button">
+                Check
+              </button>
+            </div>
+            <p class="field-note" id="vin-note">
+              NHTSA can confirm a backup camera, adaptive cruise, lane keep
+              assist and sometimes blind spot monitoring. Everything else stays
+              a question for the dealer.
+            </p>
+            <p class="error" aria-live="polite" id="vin-error"></p>
+            <div class="vin-result" id="vin-result" aria-live="polite"></div>
+          </form>
+          <form class="dealer-details" id="dealer-details-form" novalidate>
+            <h4 class="dealer-details-title">Dealer details</h4>
+            <p class="field-note" id="dealer-details-note">
+              Most dealer sites don't let CarPick read them, so open the
+              listing, copy its features list and paste it here. CarPick marks
+              each must-have it finds as Has it from the dealer listing, and
+              never changes an answer you set.
+            </p>
+            <p class="dealer-details-links">
+              <a
+                id="dealer-listing-link"
+                target="_blank"
+                rel="noopener noreferrer"
+                hidden
+                >Open the dealer listing ↗</a
+              >
+              <button
+                type="button"
+                class="button-secondary"
+                id="dealer-refresh"
+                hidden
+              >
+                Refresh from auto.dev
+              </button>
+            </p>
+            <label for="dealer-text" class="visually-hidden"
+              >Features from the dealer listing</label
+            >
+            <textarea
+              id="dealer-text"
+              rows="3"
+              maxlength="20000"
+              placeholder="Paste the features from the dealer's page, like: Apple CarPlay®, Heated Seats, Blind Spot Monitor…"
+            ></textarea>
+            <button type="submit" class="button-secondary" id="dealer-read">
+              Read features
+            </button>
+            <p class="status" id="dealer-status" role="status"></p>
+          </form>
+          <ul class="must-have-rows" id="must-have-rows"></ul>
+          <div class="ask-dealer" id="ask-dealer"></div>
+        </section>
+        <h3 class="details-subheading">In-person checklist</h3>
+        <p class="checklist-intro">
+          Things to look at when you see this car in person. Tick them as you
+          go; add or remove your own.
+        </p>
+        <p class="checklist-progress" id="checklist-progress" role="status"></p>
+        <ul class="checklist" id="checklist-items"></ul>
+        <form class="checklist-add" id="checklist-add-form" novalidate>
+          <label for="checklist-new" class="visually-hidden"
+            >Add your own item</label
+          >
+          <input
+            id="checklist-new"
+            maxlength="120"
+            autocomplete="off"
+            placeholder="Add your own item, like the trunk"
+            aria-describedby="checklist-error"
+          />
+          <button type="submit" class="button-secondary">Add</button>
+        </form>
+        <p class="error" aria-live="polite" id="checklist-error"></p>
+      </div>
+    </dialog>
+    <dialog
+      class="add-dialog price-dialog"
+      id="price-dialog"
+      aria-labelledby="price-heading"
+    >
+      <div class="dialog-head">
+        <h2 id="price-heading">Edit car</h2>
+        <button type="button" class="dialog-close" id="close-price-button">
+          Close
+        </button>
+      </div>
+      <form id="price-form" class="form-grid" novalidate>
+        <p class="price-dialog-car" id="price-dialog-car"></p>
+        <div class="field field-half">
+          <label for="newPrice">Current price ($)</label>
+          <input
+            id="newPrice"
+            name="newPrice"
+            aria-describedby="newPrice-error"
+            inputmode="decimal"
+          />
+          <p class="error" aria-live="polite" id="newPrice-error"></p>
+        </div>
+        <fieldset class="field field-full alert-field" id="alert-field">
+          <legend>Price alert</legend>
+          <div class="alert-choices">
+            <label class="answer-option"
+              ><input type="radio" name="alertChoice" value="off" /><span
+                >Off</span
+              ></label
+            >
+            <label class="answer-option"
+              ><input type="radio" name="alertChoice" value="500" /><span
+                >$500 drop</span
+              ></label
+            >
+            <label class="answer-option"
+              ><input type="radio" name="alertChoice" value="1000" /><span
+                >$1,000 drop</span
+              ></label
+            >
+            <label class="answer-option"
+              ><input type="radio" name="alertChoice" value="custom" /><span
+                >Custom price</span
+              ></label
+            >
+          </div>
+          <input
+            id="newTargetPrice"
+            name="newTargetPrice"
+            aria-label="Alert at this price ($)"
+            aria-describedby="alert-trigger newTargetPrice-error"
+            inputmode="decimal"
+            hidden
+          />
+          <p class="alert-trigger" id="alert-trigger" aria-live="polite"></p>
+          <p class="error" aria-live="polite" id="newTargetPrice-error"></p>
+          <p class="alert-checked" id="alert-checked"></p>
+        </fieldset>
+
+        <div class="field field-half">
+          <span class="field-label">Type</span>
+          <p class="fixed-value" id="edit-car-type"></p>
+        </div>
+        <div class="field field-half">
+          <label for="newLocation">ZIP code</label>
+          <input
+            id="newLocation"
+            name="newLocation"
+            aria-describedby="newLocation-hint newLocation-error"
+            placeholder="47901"
+            inputmode="numeric"
+            autocomplete="off"
+          />
+          <p class="field-note" id="newLocation-hint">
+            Where the car is for sale, so it shows on the map and in distance
+            searches.
+          </p>
+          <p class="error" aria-live="polite" id="newLocation-error"></p>
+        </div>
+        <section class="price-history" aria-labelledby="price-history-heading">
+          <h3 id="price-history-heading">Price history</h3>
+          <ol id="price-history-list"></ol>
+        </section>
+        <div class="form-actions">
+          <button type="submit" class="button-primary">Save</button>
+          <p class="status" id="price-status" role="status"></p>
+        </div>
+      </form>
+    </dialog>
+
+    <div class="compare-tray" id="compare-controls" hidden>
+      <div class="compare-tray-inner">
+        <p class="compare-tray-text" id="compare-hint" role="status"></p>
+        <button
+          type="button"
+          class="button-secondary"
+          id="clear-compare-button"
+        >
+          Clear
+        </button>
+        <button
+          type="button"
+          class="button-primary"
+          id="compare-button"
+          disabled
+        >
+          Compare
+        </button>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" hidden>
+      <span id="toast-message" role="status"></span>
+      <button type="button" class="toast-undo" id="toast-undo">Undo</button>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+    <dialog
+      class="bring-dialog"
+      id="bring-dialog"
+      aria-labelledby="bring-heading"
+    >
+      <h2 id="bring-heading">Bring your guest progress into your account?</h2>
+      <p id="bring-summary"></p>
+      <p class="field-note">
+        Nothing already in your account is replaced. Your guest progress also
+        stays in this browser, and comes back when you sign out.
+      </p>
+      <div class="bring-actions">
+        <button type="button" class="button-primary" id="bring-yes">
+          Bring it over
+        </button>
+        <button type="button" class="button-secondary" id="bring-no">
+          Don't bring it
+        </button>
+      </div>
+    </dialog>
+  </body>
+</html>
