@@ -1,35 +1,85 @@
 # CarPick
 
-CarPick helps you decide which used car to buy. Save the cars you're considering, compare them
-side by side, and see what each one will really cost once dealer fees, loan terms and urgent
-repairs are added. It's for anyone shopping for a used car who is tired of juggling listings,
-quotes and notes across browser tabs.
-
-<!-- Screenshot -->
-
-## Try it
+CarPick helps you decide which used car to buy. Find real dealer listings near you, save the
+cars you're considering, compare them side by side, and see what each one will really cost
+once dealer fees, loan terms and urgent repairs are added.
 
 **Live site: <https://carpick-app.pages.dev>**
 
-No account or setup is needed: add two or three cars, tick **Add to compare** on each, and
-press **Compare**. Log in with email or Google to keep your shortlist in sync across devices.
-Live dealer listings (and the scores and chart built on them) are coming soon to the live site;
-they already work when you run CarPick locally with an auto.dev key.
+![Shortlist of two saved cars, each with a deal score and market scores for price and mileage](docs/screenshots/shortlist.jpg)
+
+## Try it
+
+No account or setup is needed. Press **Add a car**, pick a make, model and ZIP code under
+**Find it at a dealer**, and press **Use this car** on a listing to save it. Save two or
+three, tick **Add to compare** on each, and press **Compare**. Log in with email or Google to
+keep your shortlist in sync across devices.
 
 ## What it does
 
-- **Compare:** side-by-side table with the best value in each row highlighted, a shortlist
-  score from your own priorities, and what paying more for a newer car actually buys
-- **Real car data:** crash-test ratings, recalls and VIN decoding from NHTSA; specs and MPG
-  from fueleconomy.gov; a map of your saved cars
-- **True cost:** dealer quotes (out-the-door price and loan), mechanic inspections with urgent
-  repairs added to the total, warranty, fuel and garage fit
-- **Accounts:** use it as a guest with everything saved in the browser. With Firebase
-  configured, sign in with email or Google to sync your shortlist across devices.
+- **Find cars at nearby dealers:** search used listings by make, model, ZIP code and
+  distance, with price, mileage, dealer, photo and a link to the dealer's page. One click
+  fills in the form.
+- **Market scores:** each saved car's price and mileage are rated 1 to 10 against the nearest
+  100 similar dealer listings, with a "why?" that shows the comparison.
+- **Price vs miles chart:** the car plotted against similar listings nearby, highlighting the
+  ones that cost less and have fewer miles. Each dot opens that dealer's listing.
+- **Compare:** a side-by-side table with the best value in each row highlighted, a deal
+  score from your own priorities, and what paying more for a newer car actually buys.
+- **True cost:** dealer quotes (out-the-door price and loan), mechanic inspections with
+  urgent repairs added to the total, warranty, fuel and garage fit.
+- **Real car data:** crash-test ratings, recalls and VIN decoding from NHTSA, specs and MPG
+  from fueleconomy.gov, and a map of your saved cars.
+- **Price alerts:** set a target price and CarPick checks the dealer's listing at most once a
+  day.
+- **Accounts or none:** use it as a guest with everything kept in the browser, or sign in
+  with email or Google to sync across devices. Light and dark themes.
 
-**With the local backend and an [auto.dev](https://auto.dev) key**, CarPick also shows real
-dealer listings, market scores (price and mileage rated 1–10 against similar listings) and a
-price vs miles chart. These run only with `npm run dev`, because the key stays on the server.
+| Add a car: search nearby dealers                                                | What paying more actually buys                                                                      |
+| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| ![The Add a car page with a dealer search form](docs/screenshots/add-a-car.jpg) | ![The best deal for you, and what the pricier car's extra money buys](docs/screenshots/upgrade.jpg) |
+
+![Side-by-side comparison table with the best value in each row highlighted](docs/screenshots/compare.jpg)
+
+_Screenshots are from the live site, using cars entered by hand. Dealer listings, photos and
+the price chart aren't pictured here, because they come from dealers and Visor's data may only
+be shown inside the app._
+
+## How it works
+
+```
+Browser (TypeScript, no framework)
+ ├─ NHTSA, fueleconomy.gov, OpenStreetMap ......... free public APIs, called directly
+ ├─ Firebase Auth + Firestore ...................... accounts; rules allow only your own document
+ └─ /api/* ─► Cloudflare Pages Function ─► Visor    dealer data; the API key stays on the server
+```
+
+- **Frontend:** TypeScript and Vite with no UI framework. Each feature is a small module of
+  pure functions (scoring, quotes, inspections, warranty, garage fit) with its own tests;
+  `main.ts` is the one place that touches the page. Cars are immutable `Listing` objects, and
+  every saved field is checked when it's loaded, so edited storage can't break the page.
+- **Backend:** a Cloudflare Pages Function (`functions/api/`) holds the Visor key as a
+  secret. It serves only CarPick's own pages, limits each visitor, validates every query, and
+  returns only the fields the page shows. Every listing search costs money, so each feature
+  uses one request where it can, results are saved with the car, and nothing is fetched in
+  the background.
+- **Swappable data source:** the Visor and auto.dev backends return the same shapes, so the
+  page doesn't know which one answered. One setting switches between them.
+- **Accounts:** Firebase Authentication (email and Google) with Firestore security rules that
+  let each account read and write only its own document. A guest's shortlist is kept aside
+  when they sign in and comes back when they sign out.
+- **Security:** no secrets in the repository or the page, no `innerHTML`, security headers on
+  every response, and `noindex` on the API. Details in [SECURITY.md](SECURITY.md).
+
+## Testing
+
+- About 440 Vitest unit tests across 54 test files: scoring, filters, form validation, cost
+  math, saving and loading, and the backend with a fake `fetch` (including that the API key
+  never appears in a URL or a response).
+- Firestore security rules and sign-in tested on the Firebase emulators, including that one
+  account can't read or overwrite another's.
+- Every push runs the tests, Prettier and strict type-checks on GitHub Actions. Cloudflare
+  runs the tests again before each deploy, so a failing test keeps the live site as it was.
 
 ## Run it from the source
 
@@ -37,27 +87,22 @@ Requires [Node.js](https://nodejs.org/) 22.12 or newer.
 
 ```sh
 npm install
-npm run dev    # http://localhost:5173
+npm run dev          # http://localhost:5173
 npm test
+npm run build        # type-check and build into dist/
+npm run test:rules   # Firestore rules on the emulators (needs Java)
 ```
 
-Optional settings go in `.env` (start from `.env.example`): an auto.dev key for the dealer
-features, and Firebase's web settings for accounts. See [docs/setup.md](docs/setup.md),
-[docs/accounts.md](docs/accounts.md), and [docs/deploying.md](docs/deploying.md) for hosting
-on Cloudflare Pages.
+Optional settings go in `.env` (start from `.env.example`): an auto.dev or Visor key for the
+dealer features, and Firebase's web settings for accounts. Everything else works without
+them. See [docs/setup.md](docs/setup.md), [docs/accounts.md](docs/accounts.md),
+[docs/architecture.md](docs/architecture.md) and [docs/deploying.md](docs/deploying.md).
 
 ## Built with
 
-- TypeScript and Vite, with no UI framework
-- Firebase Authentication and Cloud Firestore, with per-account security rules
-- A small server-side proxy that keeps the auto.dev API key out of the browser
-- Leaflet and OpenStreetMap
-- NHTSA, fueleconomy.gov and auto.dev APIs
-- Vitest (about 400 tests) and the Firebase emulators for security-rules tests
-- Cloudflare Pages for hosting, and GitHub Actions for checks on every push
-
-Details in [docs/architecture.md](docs/architecture.md). How accounts and data are protected:
-[SECURITY.md](SECURITY.md).
+TypeScript, Vite, Firebase Authentication and Cloud Firestore, Cloudflare Pages and Pages
+Functions, Leaflet and OpenStreetMap, the NHTSA, fueleconomy.gov, Visor and auto.dev APIs,
+Vitest, the Firebase emulators, Prettier and GitHub Actions.
 
 ## How it was built
 
@@ -65,14 +110,15 @@ I built CarPick by directing [Claude Code](https://claude.com/claude-code), Anth
 coding agent, which wrote the code and tests. My role was the product and engineering
 judgment: I designed the app around my own car search, wrote the specification for each
 feature, including what it had to do and how we would know it worked, made the product and
-security decisions, tried features in the running app and reported what I saw, and worked
-through problems with Claude when results didn't match. `PLAN.md` records those decisions,
-problems and fixes.
+security decisions (such as choosing a dealer-data API by its terms, coverage and cost, and
+keeping the hosted site free), tried features in the running app and reported what I saw,
+and worked through problems with Claude when results didn't match. `PLAN.md` records those
+decisions, problems and fixes.
 
 ## Credits and license
 
-Data from [NHTSA](https://www.nhtsa.gov/), [fueleconomy.gov](https://www.fueleconomy.gov/) and
-[auto.dev](https://auto.dev). Maps by [Leaflet](https://leafletjs.com/), data ©
-[OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
+Dealer listings from [Visor](https://visor.vin). Data from [NHTSA](https://www.nhtsa.gov/) and
+[fueleconomy.gov](https://www.fueleconomy.gov/). Maps by [Leaflet](https://leafletjs.com/),
+data © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors.
 
 Copyright © 2026 Pranay Varanasi. All rights reserved.

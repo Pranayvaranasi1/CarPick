@@ -37,7 +37,9 @@ type-checks on every push and pull request. It deploys nothing and needs no secr
    | `VITE_FIREBASE_APP_ID`      | the web app's `appId`                                 |
    | `VITE_SIGNIN_GOOGLE`        | `true`                                                |
    | `VITE_SIGNIN_APPLE`         | leave it out until Apple sign-in is set up and tested |
-   | `VITE_DEALER_DATA`          | `off` until the site has its dealer-data backend      |
+   | `VITE_DEALER_DATA`          | `on` (`off` hides every dealer feature)               |
+   | `VITE_DEALER_PROVIDER`      | `visor`                                               |
+   | `VISOR_API_KEY`             | a **Secret**: the Visor API key (see below)           |
 
    Changing a variable takes effect on the next build: **Deployments → … → Retry deployment**.
 
@@ -59,21 +61,11 @@ Only `dist/` is published: the page, its scripts and styles, and the pictures in
 Git-ignored files (`.env`, session logs, local notes) are never in the repository, so
 Cloudflare never sees them. `public/_headers` adds basic security headers to every response.
 
-## What the hosted site can't do yet
+## Dealer data on the hosted site (Visor)
 
-Cloudflare Pages serves static files, and the hosted site is built with `VITE_DEALER_DATA=off`.
-Dealer listings, photos for cars added by hand, market scores, price-drop checks and the price
-vs miles chart need CarPick's backend, so the site says "Live dealer listings are coming soon"
-there and never asks for them. They work locally with `npm run dev` and an auto.dev key.
-
-Putting them online would need a server that holds the auto.dev key as a secret and limits how
-often it calls auto.dev, so a public site can't use up the API's monthly quota. That isn't
-planned for now: the hosted site stays static and free.
-
-## Trying Visor on a preview (the `visor` branch)
-
-The `visor` branch answers every dealer feature from [Visor](https://visor.vin/api)'s API
-instead of auto.dev, without changing auto.dev's code:
+The hosted site answers every dealer feature from [Visor](https://visor.vin/api)'s API. Local
+development can still use auto.dev (`npm run dev`) or Visor (`npm run dev:visor`); auto.dev's
+code is unchanged, so switching back is one variable.
 
 - `server/visor.ts` asks Visor and returns the same shapes as `server/autodev.ts`, so the page
   draws Find cars, photos, market scores, listing facts and the price vs miles chart unchanged.
@@ -107,15 +99,19 @@ over a day old (price checks already show when they were checked); nothing cache
 server; photos shown from their own links, never copied. Saved cars count as the user's saved
 vehicles, which the terms let CarPick keep beyond 30 days.
 
-**Setting up the preview** at `https://visor.carpick-app.pages.dev` (production is unaffected):
+Cars saved while dealer features were off get their photo and market scores once, the first
+time the shortlist opens with them on (about 2 requests a car), and then keep them.
+
+**Setting it up:**
 
 1. Create a Visor account at https://visor.vin/account/api (no card), leave auto top-up off,
    and create an API key.
-2. Cloudflare → Settings → Variables and Secrets → **Preview**: set `VITE_DEALER_PROVIDER` to
-   `visor` and add `VISOR_API_KEY` as a **Secret**. Previews share these variables, so the
-   `cardog` preview would also build as Visor on its next deploy.
-3. Retry the branch's latest deployment, so the build picks them up.
+2. Cloudflare → Settings → Variables and Secrets, for **Production** (and **Preview** to try a
+   branch first): set `VITE_DEALER_DATA` to `on`, `VITE_DEALER_PROVIDER` to `visor`, and add
+   `VISOR_API_KEY` as a **Secret**. Previews share their variables, so every preview branch
+   builds the same way.
+3. Retry the latest deployment, or push, so the build picks them up.
 
-**Switching back to auto.dev:** remove `VITE_DEALER_PROVIDER`. Merging this branch would also
-deploy the Function to production, where without `VISOR_API_KEY` it only says the key is missing
-(and the production build, with `VITE_DEALER_DATA=off`, never asks it).
+**Switching back to auto.dev locally:** remove `VITE_DEALER_PROVIDER` from `.env`. On the
+hosted site, set `VITE_DEALER_DATA` to `off` to pause dealer features without spending
+anything; the rest of CarPick works the same.

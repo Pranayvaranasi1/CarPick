@@ -8,12 +8,15 @@ rather than opening a public issue. Say what you found and how to reproduce it.
 ## What CarPick keeps, and where
 
 - **Guests:** the shortlist, notes, saved searches and settings stay in that browser's
-  localStorage. Nothing is sent to a CarPick server, because there isn't one.
+  localStorage. The shortlist itself is never sent to CarPick's server.
 - **Signed-in users:** the same data is copied to one Firestore document, `users/{uid}`.
   Firebase Authentication handles passwords; CarPick never sees or stores them.
 - **Outside services** get only what each lookup needs: NHTSA and fueleconomy.gov get a year,
   make, model or VIN; OpenStreetMap's Nominatim and Overpass get a ZIP code or a map area.
   OpenStreetMap serves the map tiles and Google Fonts the Roboto font, as for any website.
+- **Dealer data:** a dealer search, a photo lookup or a market score sends CarPick's own
+  `/api` route a make, model, year, ZIP code and, for scores, the car's price and miles. That
+  route passes them to Visor. Nothing is logged or stored on the server.
 
 ## What protects it
 
@@ -25,9 +28,16 @@ rather than opening a public issue. Say what you found and how to reproduce it.
   every visitor's page; the rules and Authorized domains are what protect accounts, not
   hiding them.
 - **No secrets in the repository or the site.** `.env` is git-ignored and was never committed.
-  The only secret, the auto.dev API key, is read by the local backend in `vite.config.ts` and
-  never reaches the browser. The hosted site is built with `VITE_DEALER_DATA=off` and never
-  calls that backend.
+  The server-side keys (Visor's, and auto.dev's for local development) are read only by
+  CarPick's backend: on the hosted site the `VISOR_API_KEY` secret is used by the Cloudflare
+  Pages Function in `functions/api/`, and locally by `vite.config.ts`. They never reach the
+  browser, a URL or a response; tests check this. The full Git history was checked for keys
+  and secret files before release.
+- **The `/api` routes only serve CarPick's own pages** (`Sec-Fetch-Site` or `Referer`), allow
+  each visitor 40 requests in 10 minutes, check every make, model, ZIP and distance before
+  anything is sent, and answer `no-store` and `noindex`. With no card saved and auto top-up
+  off, Visor can't charge anything: when the free credit runs out, dealer features say so and
+  pause.
 - **Untrusted text is never parsed as HTML.** The page is built with `textContent` and DOM
   calls; there is no `innerHTML`. Links that come from saved or synced data must start with
   `https://`.
@@ -49,5 +59,8 @@ rather than opening a public issue. Say what you found and how to reproduce it.
   anything into their own document (Firestore caps a document at 1 MiB), which affects only
   their own account.
 - The app has no button to delete an account yet.
+- The visitor limit is best effort: each Cloudflare location counts on its own, and someone
+  copying CarPick's headers could still spend credit. The prepaid balance, with no card and no
+  top-up, caps the cost at the credit already there.
 - The dev server and its `/api/*` backend are for local use. Don't expose them to a network
   (for example with `vite --host`), since the backend spends the auto.dev key on every request.

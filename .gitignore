@@ -23,7 +23,8 @@ __pycache__/
 *.webp
 *.gif
 *.heic
-# Except the model pictures CarPick ships with.
+# Except the README's screenshots, and the model pictures CarPick ships with.
+!docs/screenshots/*.jpg
 !/public/cars/*
 
 # Firebase emulator logs

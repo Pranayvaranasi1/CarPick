@@ -1,6 +1,6 @@
 /**
  * CarPick's /api routes answered from Visor, shared by the local dev server (vite.config.ts)
- * and the hosted preview's Cloudflare Pages Function (functions/api/[[route]].ts).
+ * and the hosted site's Cloudflare Pages Function (functions/api/[[route]].ts).
  */
 import {
   isVin,
