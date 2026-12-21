@@ -100,7 +100,7 @@
 
 - 2026-12-04 — Find similar cars: with one saved car, Add another car opens Add a car with the dealer search filled in from it (its type, make, model and its dealer's ZIP, or the last searched ZIP when it has none) and runs it, with a "Cars like your …" note and Start blank; the filters can be changed and searched again. The manual form is tucked behind a small "Add manually" link, opening by itself after Use this car or the quiz. Checked on the 430i: Coupes, BMW, 430i, 10001 → 4 coupes within 50 miles. I said "it works".
 
-- 2026-12-09 — Accounts: Log in (top right) with email and password through Firebase (project your-firebase-project-id); each account's shortlist, notes, saved searches and settings sync to Firestore, and guests keep working as before. Code written 12/07, connected and tested 12/09. Claude checked it with two test accounts on Firebase's local emulators: a new account starts empty, each account sees only its own cars in the same browser and on a second "device" (127.0.0.1 vs localhost), and 4 rules tests (`npm run test:rules`) prove one account can't read or overwrite another's. Not yet tried by me on the real project (sign up at localhost:5174/#login).
+- 2026-12-09 — Accounts: Log in (top right) with email and password through Firebase (CarPick's own Firebase project); each account's shortlist, notes, saved searches and settings sync to Firestore, and guests keep working as before. Code written 12/07, connected and tested 12/09. Claude checked it with two test accounts on Firebase's local emulators: a new account starts empty, each account sees only its own cars in the same browser and on a second "device" (127.0.0.1 vs localhost), and 4 rules tests (`npm run test:rules`) prove one account can't read or overwrite another's. Not yet tried by me on the real project (sign up at localhost:5174/#login).
 
 - 2026-12-09 — Continue with Google / Continue with Apple: buttons on the Log in page, each shown only when its .env switch is on (VITE_SIGNIN_GOOGLE / VITE_SIGNIN_APPLE), plus a plain message when an email already has an account made another way. Tested on the emulators (3 tests in `npm run test:rules`): first sign-in with each makes a new account, signing in again returns the same account with its cars, and a Google account can't read an Apple account's cars. Both switches are off on the real project until set up and tried (see Next).
 
@@ -108,37 +108,38 @@
 
 - 2026-12-10 — Price vs miles chart: a Details tab plotting up to 40 similar dealer listings (same model, a year either side, within 100 miles of the car's ZIP, then 300) with miles along the bottom and price up the side. The saved car is a big orange dot; listings that cost less and have fewer miles are green, the rest grey, with a count above. Hover or tab to a dot for its details; click opens the dealer's listing in a new tab. Checked on the A4 (38 listings, none green) and A5 (34 of 40 green); I said "it works".
 
+- 2026-12-11 — Inspection (built 12/11; recorded 12/21, so its finish line was never confirmed): a Details tab for what the mechanic found, with each repair's name, cost and "fix right away" box. Urgent repairs are added to the out-the-door price (or the asking price without a dealer quote), the tab shows "After urgent repairs" as you type, and Compare gets "Urgent repairs" and "Total after urgent repairs" rows with the lowest in green. Tests in `inspection.test.ts`. Not yet tried by me (see Next).
+
+- 2026-12-21 — CarPick became its own project: a private GitHub repository on my personal account (Pranayvaranasi1/CarPick), separate from the course repository, with no course hooks or integrations.
+
+- 2026-12-21 — Live on Cloudflare Pages at https://carpick-app.pages.dev (Phase 1). Cloudflare builds from the private repository on every push to `main` with `npm test && npm run build` and publishes `dist/`, so a failing test keeps the old site; pull requests get preview links. GitHub Pages is retired: `.github/workflows/checks.yml` only runs tests, Prettier, both type-checks and the build. Node 24 is pinned in `.node-version`, and `public/_headers` adds `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options` and `Permissions-Policy`. The hosted build uses `VITE_DEALER_DATA=off`: it never calls `/api/*`, every dealer feature says "Live dealer listings are coming soon", and Add a car opens its form with that note on top. Firebase: `carpick-app.pages.dev` added to Authorized domains, the old course `github.io` domain removed, Email/Password and Google confirmed on, published rules confirmed to match `firestore.rules`. 408 unit tests and 7 emulator rules tests pass. Claude ran the six validation steps on the live link in Chrome as a new guest (all passed, no console errors) and checked every page at 320, 375 and 390 px for sideways overflow (none).
+
 ## Next
 
-1. Inspection section (asked 12/10, waiting on its finish line): per saved car, what the mechanic found and repair estimates, each marked "fix right away" or not; urgent ones added to the out-the-door price (or the asking price when there's no dealer quote), and a "Total after urgent repairs" row in Compare with the lowest in green. Claude's suggested check: a $15,000 Civic with $1,600 of urgent repairs vs a $16,500 Corolla, where Compare shows the Corolla is cheaper after repairs. Ask me to confirm that and what must not change.
-2. Try accounts on the real Firebase: sign up at localhost:5174/#login with your own email, answer "Bring your guest progress into your account?", and check the shortlist. Then sign in on a second browser or phone and check the same cars appear.
-3. Apple stays hidden (my choice, 12/09): real Apple sign-in needs the $99/year Apple Developer Program. When the GitHub Pages link is live, try Continue with Google from it once.
-4. npm's download cache (~/.npm) has files npm can't write (probably from an old `sudo npm`); installs on 12/09 used a fresh cache folder instead. Fix when convenient.
-5. Dealer search on the hosted site: GitHub Pages has no backend, so "Find it at a dealer" and hand-added photos only work with `npm run dev`. Next step is a small Cloudflare Worker holding the auto.dev key (option B from 12/02) so others can use it from the link. auto.dev's free plan allows 1,000 calls a month (a search is 1–2 calls; a photo up to 6).
-6. Quiz follow-ups: decide whether to add electric cars (MPGe needs its own comparison); the car list's prices are Claude's rough estimates, so check a few against real listings; a type the table misses (checked only 2016 and 2023) can still be typed under Other….
-7. Test data still in my browser: a test 2022 Tesla Model 3, test drives, Sunday-only charging, a 15.8-gal tank on the 80202 Camry and the Tesla's 100-mile range. Ask whether to clear them.
-8. Try the new shortlist: tell the two 2019 Camrys apart, pick one then two cars to compare, use the ⋯ menu, and look at it on a phone. (Photos are back on the cards since 12/03.)
-9. Service follow-ups: shops that aren't on OpenStreetMap can't be saved now that adding by hand was removed (decide whether to bring it back); driving distance instead of straight-line would need another service.
-10. Garage feature, parts 2 and 3 (I chose garage fit first): "your stuff" (bike, suitcases: fits, or fold the seats) and tall passengers (rear headroom and legroom), from typed-in cargo and interior numbers, with what to measure in person. Rough estimates, since shape matters more than volume.
-11. Turn on GitHub Pages (Settings → Pages → Source: GitHub Actions), then run the phone check from the Validation Plan. The link returned 404 on 11/10.
-12. Specs follow-ups: find Mercedes specs by trim (C300 for a C-Class, as the safety data does); let Edit pick a Version for cars saved without one; check the Specs dropdown and Compare specs at phone width (not checked yet).
-13. 5-year cost of ownership (part 3 of the cost features), on hold: for Sell early I chose A (type the expected resale value), so reuse that saved sale price for depreciation. Planned parts: EPA fuel × 5, loan interest from the calculator, insurance ~$2,098/yr and maintenance ~11.7¢/mile from news summaries of AAA's 2026 study (new-car averages, labeled estimates, editable).
-14. Compare ignores the filters: a car hidden by a filter stays in the Compare table and tray (found 11/12). Decide whether that's confusing.
-15. When the Type filter hides every car, the message says "Try a wider price, mileage or distance" without mentioning Type or cars with no type.
-16. Try the filter bar: add two cars of different types and prices, then narrow to one with Type and Price. Say whether it looks better.
-17. Try the distance filter: Edit a car, give it ZIP 47901, then pick Within 15 miles of 47901. That car should show and the note should say the others have no ZIP. (I removed all saved cars on 11/04, so add two cars with different ZIPs first.)
-18. Look at the new deal wording on a card and say whether it's clear.
-19. Maybe say "No overall rating" instead of "Not crash-tested" for cars NHTSA partly tested (like the 2019 C-Class); I haven't decided.
-20. Try the clearer Compare: save a Civic, Camry and Corolla, press Add to compare on two, press Compare, and check that the sentence explains the winner and the scores match the cards. Then add tests for the win sentence and the "+$2,000" gaps.
-21. Later, from the 10/27 tester feedback (the listing link they asked for is now done): make the UI more appealing, and say what makes a "good deal" trustworthy and what happens with few similar cars nearby.
-22. Try the local deal comparison and the map work in the browser, then refine from what I notice: Edit a BMW, give it a city, search for it, click its pin; give two BMWs the same city and check the stacked, colored pins. Then refine from what I notice.
-23. Try the score breakdown, banner, new deal cutoffs, and price alerts (Edit on the BMW XM: target 95,000, price 90,000) in the browser.
-24. Host on GitHub Pages (workflow added; needs Settings → Pages → Source: GitHub Actions once) so others can try it from a link.
-25. Edit the rest of a saved car (fix a typo, add a photo); price, target and location can already be edited.
-26. Maybe: a "Below local price" tag and "Best local price" sort; clicking a compared car jumps to its card; a color key for the map pins; place suggestions while typing a location; a Hide map toggle on phones; distance from home and "Sort by nearest".
-27. Later: decide whether safety rating and recalls should count in the score (e.g. a Safety slider); fuel economy from fueleconomy.gov; VIN lookup (NHTSA vPIC) to check a specific car's open recalls; cost-of-ownership estimates.
+Phase 1 (live site) finish line, still to check by me: email and Google sign-in on https://carpick-app.pages.dev with sync between my phone and laptop, and the six validation steps on my phone in a private window.
 
-## Validation Plan: GitHub Pages link (agreed 2026-11-10)
+1. Phase 2 — dealer data online: a Cloudflare Worker (or Pages Function) holding the auto.dev key as a secret, accepting requests only from the site, checking each request, caching answers and limiting calls so the public site can't use up the free plan (1,000 calls a month; a search is 1–2 calls, a photo up to 6). Then build with `VITE_DEALER_DATA` on.
+2. Phase 3 — trust and quality: Playwright end-to-end tests in CI (add a car → compare → reload; sign in → sync; theme), an accessibility and Lighthouse pass, a Content-Security-Policy tested against Firebase and the map, a privacy page, account deletion, and error reporting.
+3. Try the Inspection tab: a $15,000 Civic with $1,600 of urgent repairs vs a $16,500 Corolla, where Compare should show the Corolla cheaper after repairs. Say what must not change.
+4. Apple sign-in stays hidden (my choice, 12/09): it needs the $99/year Apple Developer Program.
+5. Firebase now requires 2-step verification on the Google account that owns the project (my second Google account, not my main Gmail; named in CLAUDE.local.md). Keep it on, or the console locks.
+6. npm's download cache (~/.npm) has files npm can't write (probably from an old `sudo npm`); installs use a fresh cache folder instead. Fix when convenient.
+7. Compare ignores the filters: a car hidden by a filter stays in the Compare table and tray (found 11/12). Decide whether that's confusing.
+8. When the Type filter hides every car, the message says "Try a wider price, mileage or distance" without mentioning Type or cars with no type.
+9. Maybe say "No overall rating" instead of "Not crash-tested" for cars NHTSA partly tested (like the 2019 C-Class).
+10. Quiz follow-ups: decide whether to add electric cars (MPGe needs its own comparison); check a few of the car list's rough prices against real listings.
+11. Service follow-ups: shops that aren't on OpenStreetMap can't be saved (decide whether to bring adding by hand back); driving distance instead of straight-line would need another service.
+12. Garage feature, parts 2 and 3: "your stuff" (bike, suitcases) and tall passengers (rear headroom and legroom), from typed-in cargo and interior numbers.
+13. Specs follow-ups: Mercedes specs by trim (C300 for a C-Class); let Edit pick a Version for cars saved without one.
+14. 5-year cost of ownership, on hold: reuse Sell early's resale value for depreciation; EPA fuel × 5, loan interest, insurance ~$2,098/yr and maintenance ~11.7¢/mile (AAA 2026, labeled estimates, editable).
+15. Edit the rest of a saved car (fix a typo, add a photo); price, target and location can already be edited.
+16. From the 10/27 tester feedback: make the UI more appealing, and say what makes a "good deal" trustworthy and what happens with few similar cars nearby.
+17. Things to try in the browser and refine from what I notice: the shortlist (two 2019 Camrys, the ⋯ menu, a phone), the filter bar (Type and Price), the distance filter (ZIP 47901, Within 15 miles), the deal wording on a card, the clearer Compare (Civic, Camry, Corolla; then add tests for the win sentence and "+$2,000" gaps), the local deal comparison and map pins, the score breakdown, banner and price alerts.
+18. Maybe: a "Below local price" tag and "Best local price" sort; clicking a compared car jumps to its card; a color key for the map pins; place suggestions while typing a location; a Hide map toggle on phones; distance from home and "Sort by nearest".
+19. Later: decide whether safety rating and recalls should count in the score (e.g. a Safety slider).
+20. Test data still in my local browser (a test Tesla Model 3, test drives, a 15.8-gal tank on the 80202 Camry). Ask whether to clear them.
+
+## Validation Plan: the live link (agreed 2026-11-10; the link is https://carpick-app.pages.dev since 2026-12-21)
 
 **Finish line (I agreed this is what "works" means).** On the live link, on my phone in a private window and in Chrome on a laptop:
 
@@ -177,6 +178,8 @@ _Other_
 **Run first this week:** the live link on a phone, in a private window.
 
 **Results**
+
+- 2026-12-21 — Live link, Chrome on a laptop, Claude as a new guest: all six steps passed on https://carpick-app.pages.dev. Logo, banner, mascot and Roboto loaded with no console errors; a 2019 Civic (47901) and 2019 Corolla (61820) added through Year → Make → Model with NHTSA models; both pinned on the map; Compare showed 5 stars each and 4 vs 5 recalls; the light/dark switch worked; after closing the tab and reopening the link both cars and the theme were still there. Every route (#add, #login, home) kept the right Shortlist count, all five Car tools opened, and no page spilled sideways at 320, 375 or 390 px. fueleconomy.gov was down for everyone that day (HTTP 503 on its homepage), so Specs showed its "Try again later" message. Still to run: my phone in a private window, and sign-in with sync.
 
 - 2026-11-10 — Phone check blocked: the Pages link returns HTTP 404, because Pages isn't turned on yet (Settings → Pages → Source: GitHub Actions). Re-run once it's on.
 - 2026-11-12 — Compare with two saved cars (I chose a smaller piece first): details, "+$2,000" gaps, scores (Civic 75, Camry 50, matching the cards) and recalls (6 vs 8, matching NHTSA) all correct. Filters work on the cards (Under 50,000 miles → only the Camry), but the Compare table keeps a car the filters hide.
@@ -285,6 +288,9 @@ _Other_
 
 - 2026-12-10 — Price vs miles chart: I okayed dealer links on the chart dots (listing links were otherwise dropped on 11/04) and doing the chart before the inspection feature. Listings load only when the tab is opened and are kept for the visit (about 4–6 auto.dev calls each), rather than saved with the car. Same-model-a-year-either-side matches how the scores pick similar cars (Claude's choice).
 
+- 2026-12-21 — Hosting moved to Cloudflare Pages (free), replacing GitHub Pages: it builds from a private repository on the free plan, and Phase 2's Worker can live next to it. The repository stays private. `carpick.pages.dev` was taken by someone else, so the project is `carpick-app` (chosen over Cloudflare's random `carpick-9s6`). The hosted build's variables live in the Cloudflare dashboard, not in a committed `.env.production` (now git-ignored), and the Firebase API key was pasted there by me rather than typed by Claude.
+- 2026-12-21 — The hosted site turns dealer features off with one build switch (`VITE_DEALER_DATA=off`) instead of letting each call fail: no wasted `/api` requests, one clear message ("Live dealer listings are coming soon", my wording), and no failed price check saved over a real one. Add a car opens its form there because the dealer search can't run yet.
+
 ## Problems
 
 - 2026-11-12 — An old dev server at localhost:5173, running since Oct 18, showed "Failed to resolve import leaflet" although Leaflet is installed. Started a fresh one on port 5174 instead. Each port keeps its own saved cars in the browser, so cars added on one don't show on the other. Claude also overwrote the saved test cars on 5174 once without backing them up first.
@@ -311,3 +317,7 @@ _Other_
 - 2026-12-09 — The CarPick Support group never appeared in Firebase's support email list: it was created under a different signed-in Google account than the one that owns the Firebase project. Found by opening the group under each account slot (/u/0–3). The first try at adding the Firebase account as an Owner silently failed because the dialog's hidden second step was a captcha; on the second try I solved it and it worked.
 - 2026-12-09 — While trying to open Firebase's support email dropdown (the panel ran past the bottom of the window), a scripted arrow-key press selected my personal Gmail. It was cancelled before saving; since then the dropdown is only opened by a direct click.
 - 2026-12-20 — Opening CarPick straight onto #login showed "Shortlist 0" in the top bar even with saved cars (found 12/09). The count was only set when the shortlist was drawn, and the login page returns before drawing it; locally the bug hid because background auto.dev lookups redraw the cars a moment later, but on a static host like GitHub Pages it stayed 0. Reproduced on a static build, fixed by setting the count for every page in `showPage()`, and checked on #login, #add and the home page.
+
+- 2026-12-21 — On a site without CarPick's backend, the price check that runs when CarPick opens would have saved "price unavailable" over each alerted car's real dealer price, and signed-in accounts would sync that to every device. The hosted build no longer runs dealer lookups at all (`VITE_DEALER_DATA=off`).
+- 2026-12-21 — The Firebase console said the project "does not exist" for my main Gmail: the project belongs to my other Google account (named in CLAUDE.local.md), found from the 12/09 setup log, and Firebase now requires 2-step verification on it. Fixed by signing in to that account in Chrome with 2-step verification on.
+- 2026-12-21 — `pbcopy` from Claude Code's `!` prompt didn't reach my clipboard (pasting gave the command instead of the key), so I copied the Firebase key from `.env` in VS Code instead.
