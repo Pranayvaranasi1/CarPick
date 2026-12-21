@@ -6,7 +6,7 @@ once dealer fees, loan terms and urgent repairs are added.
 
 **Live site: <https://carpick-app.pages.dev>**
 
-![Shortlist of two saved cars, each with a deal score and market scores for price and mileage](docs/screenshots/shortlist.jpg)
+![Shortlist with a 2023 BMW 330i xDrive and a 2023 BMW X5 xDrive40i, each with a photo, price, mileage and deal score](docs/screenshots/shortlist.jpg)
 
 ## Try it
 
@@ -35,15 +35,21 @@ keep your shortlist in sync across devices.
 - **Accounts or none:** use it as a guest with everything kept in the browser, or sign in
   with email or Google to sync across devices. Light and dark themes.
 
-| Add a car: search nearby dealers                                                | What paying more actually buys                                                                      |
-| ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
-| ![The Add a car page with a dealer search form](docs/screenshots/add-a-car.jpg) | ![The best deal for you, and what the pricier car's extra money buys](docs/screenshots/upgrade.jpg) |
+| Add a car: search nearby dealers                                                | What paying more actually buys                                                                             |
+| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| ![The Add a car page with a dealer search form](docs/screenshots/add-a-car.jpg) | ![The best deal for you, and what the X5's extra $13,100 buys over the 330i](docs/screenshots/upgrade.jpg) |
 
-![Side-by-side comparison table with the best value in each row highlighted](docs/screenshots/compare.jpg)
+![Side-by-side comparison of the 330i and X5, with the best value in each row highlighted](docs/screenshots/compare.jpg)
 
-_Screenshots are from the live site, using cars entered by hand. Dealer listings, photos and
-the price chart aren't pictured here, because they come from dealers and Visor's data may only
-be shown inside the app._
+_Screenshots use two example cars entered by hand (a 2023 BMW 330i xDrive and a 2023 BMW X5
+xDrive40i; prices and mileage are examples). No dealer listings or Visor data are pictured,
+because Visor's data may only be shown inside the app. Car photos from Wikimedia Commons, shown
+cropped to the card: [BMW X5](https://commons.wikimedia.org/wiki/File:2020_BMW_X5_xDrive_40i,_front_left.jpg)
+by Mr.choppers, [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/);
+[BMW 330i](<https://commons.wikimedia.org/wiki/File:BMW_330i_(G20)_Washington_DC_Metro_Area,_USA_(2).jpg>)
+by OWS Photography, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The shortlist
+screenshot that contains them is shared under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)._
 
 ## How it works
 
