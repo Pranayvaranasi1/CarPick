@@ -1,7 +1,7 @@
 # Deploying to Cloudflare Pages
 
 CarPick is hosted on [Cloudflare Pages](https://pages.cloudflare.com/) (free plan) at
-<https://carpick.pages.dev>. Cloudflare builds the site from the GitHub repository on every push
+<https://carpick-app.pages.dev>. Cloudflare builds the site from the GitHub repository on every push
 to `main`: it runs the tests, builds into `dist/`, and publishes it. If a test fails, the live
 site stays as it was. Pull requests get their own preview link.
 
@@ -15,13 +15,13 @@ type-checks on every push and pull request. It deploys nothing and needs no secr
    repository** (the repository can stay private), and pick it.
 2. **Build settings.**
 
-   | Setting                | Value                       |
-   | ---------------------- | --------------------------- |
-   | Project name           | `carpick` (gives the URL)   |
-   | Production branch      | `main`                      |
-   | Framework preset       | None                        |
-   | Build command          | `npm test && npm run build` |
-   | Build output directory | `dist`                      |
+   | Setting                | Value                                        |
+   | ---------------------- | -------------------------------------------- |
+   | Project name           | `carpick-app` (the URL; `carpick` was taken) |
+   | Production branch      | `main`                                       |
+   | Framework preset       | None                                         |
+   | Build command          | `npm test && npm run build`                  |
+   | Build output directory | `dist`                                       |
 
    Node comes from `.node-version` (24), the same as the GitHub workflow.
 
@@ -42,7 +42,7 @@ type-checks on every push and pull request. It deploys nothing and needs no secr
    Changing a variable takes effect on the next build: **Deployments → … → Retry deployment**.
 
 4. **Authorize the site in Firebase.** In the Firebase console open **Authentication →
-   Settings → Authorized domains** and add `carpick.pages.dev`. Sign-in is refused on any
+   Settings → Authorized domains** and add `carpick-app.pages.dev`. Sign-in is refused on any
    domain not listed there, including preview links.
 5. **Publish the security rules.** The rules in the Firebase console (**Firestore Database →
    Rules**) must match `firestore.rules`.

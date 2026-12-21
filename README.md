@@ -9,9 +9,12 @@ quotes and notes across browser tabs.
 
 ## Try it
 
-There's no hosted version yet, so run it locally (below) and open <http://localhost:5173>.
+**Live site: <https://carpick-app.pages.dev>**
+
 No account or setup is needed: add two or three cars, tick **Add to compare** on each, and
-press **Compare**.
+press **Compare**. Log in with email or Google to keep your shortlist in sync across devices.
+Live dealer listings (and the scores and chart built on them) are coming soon to the live site;
+they already work when you run CarPick locally with an auto.dev key.
 
 ## What it does
 
@@ -40,8 +43,8 @@ npm test
 
 Optional settings go in `.env` (start from `.env.example`): an auto.dev key for the dealer
 features, and Firebase's web settings for accounts. See [docs/setup.md](docs/setup.md),
-[docs/accounts.md](docs/accounts.md), and [docs/deploying.md](docs/deploying.md) for GitHub
-Pages.
+[docs/accounts.md](docs/accounts.md), and [docs/deploying.md](docs/deploying.md) for hosting
+on Cloudflare Pages.
 
 ## Built with
 
@@ -51,7 +54,7 @@ Pages.
 - Leaflet and OpenStreetMap
 - NHTSA, fueleconomy.gov and auto.dev APIs
 - Vitest (about 400 tests) and the Firebase emulators for security-rules tests
-- GitHub Actions for testing and deploying to GitHub Pages
+- Cloudflare Pages for hosting, and GitHub Actions for checks on every push
 
 Details in [docs/architecture.md](docs/architecture.md).
 
