@@ -35,6 +35,8 @@ __pycache__/
 .env.*
 !.env.example
 CLAUDE.local.md
+# Cloudflare's local secrets file (wrangler pages dev)
+.dev.vars
 
 # Session logs, kept out until they're ready to publish
 .claude-sessions/

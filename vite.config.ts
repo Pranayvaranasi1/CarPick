@@ -11,6 +11,8 @@ import {
   parseMarketQuery,
   parsePhotoQuery,
 } from "./server/autodev.ts";
+import { findCarsOnCardog, parseCardogQuery } from "./server/cardog.ts";
+import { dealerProvider } from "./src/dealerData.ts";
 
 /**
  * CarPick's backend: /api/find-cars and /api/car-photo on CarPick's own server. It reads the auto.dev key from
@@ -29,6 +31,8 @@ const API_PATHS = [
 
 function findCarsApi(): Plugin {
   let apiKey = "";
+  /** With VITE_DEALER_PROVIDER=cardog, Find cars asks Cardog instead (the rest stays auto.dev's). */
+  let cardogKey: string | undefined;
   const handle = async (
     req: IncomingMessage & { originalUrl?: string },
     res: ServerResponse,
@@ -40,12 +44,25 @@ function findCarsApi(): Plugin {
       res.end(JSON.stringify(body));
     };
     if (req.method !== "GET") return send(405, { error: "Use GET." });
+    const url = new URL(req.originalUrl ?? req.url ?? "", "http://x");
+    if (cardogKey !== undefined && url.pathname.endsWith("/find-cars")) {
+      if (cardogKey === "")
+        return send(500, {
+          error:
+            "Find cars needs a Cardog API key. Add CARDOG_API_KEY=… to .env and restart CarPick.",
+        });
+      const query = parseCardogQuery(url.searchParams);
+      if ("error" in query) return send(400, query);
+      const result = await findCarsOnCardog(query, cardogKey);
+      if ("error" in result)
+        return send(result.status, { error: result.error });
+      return send(200, result);
+    }
     if (apiKey === "")
       return send(500, {
         error:
           "Find cars needs an auto.dev API key. Add AUTODEV_API_KEY=… to .env and restart CarPick.",
       });
-    const url = new URL(req.originalUrl ?? req.url ?? "", "http://x");
     if (url.pathname.endsWith("/car-photo")) {
       const query = parsePhotoQuery(url.searchParams);
       if ("error" in query) return send(400, query);
@@ -94,8 +111,16 @@ function findCarsApi(): Plugin {
   return {
     name: "carpick-find-cars-api",
     configResolved(config) {
-      apiKey =
-        loadEnv(config.mode, config.root, "AUTODEV_").AUTODEV_API_KEY ?? "";
+      const env = loadEnv(config.mode, config.root, [
+        "AUTODEV_",
+        "CARDOG_",
+        "VITE_",
+      ]);
+      apiKey = env.AUTODEV_API_KEY ?? "";
+      cardogKey =
+        dealerProvider(env) === "cardog"
+          ? (env.CARDOG_API_KEY ?? "")
+          : undefined;
     },
     configureServer(server) {
       for (const path of API_PATHS)

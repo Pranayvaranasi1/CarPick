@@ -205,4 +205,38 @@ describe("Dealer listings", () => {
     );
     expect(result).toEqual({ error: "Live dealer listings are coming soon." });
   });
+
+  it("sends the ZIP's spot with a Cardog search, and only then", async () => {
+    const asked: string[] = [];
+    const server = (async (url: string) => {
+      asked.push(url);
+      return new Response(JSON.stringify({ total: 0, more: false, cars: [] }), {
+        headers: { "Content-Type": "application/json" },
+      });
+    }) as unknown as typeof fetch;
+    const search = {
+      make: "Toyota",
+      model: "Camry",
+      zip: "47901",
+      radius: 25,
+      start: 0,
+    };
+    await searchCars(search, server);
+    await searchCars(
+      { ...search, at: { lat: 40.41672, lon: -86.87531 } },
+      server,
+    );
+    expect(asked[0]).not.toContain("lat=");
+    expect(asked[1]).toContain("lat=40.4167&lng=-86.8753");
+  });
+
+  it("says how long Cardog has seen a listing", () => {
+    expect(dealerLine({ ...camry, daysListed: 5 })).toBe(
+      `${dealerLine(camry)} · listed 5 days ago`,
+    );
+    expect(dealerLine({ ...camry, daysListed: 1 })).toContain(
+      "listed 1 day ago",
+    );
+    expect(dealerLine({ ...camry, daysListed: 0 })).toContain("listed today");
+  });
 });

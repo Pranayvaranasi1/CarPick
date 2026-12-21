@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEALER_DATA_COMING_SOON } from "./dealerData";
 import { Listing } from "./listing";
 import {
   alertCheckedText,
@@ -193,26 +194,30 @@ describe("price alert wording in Edit car", () => {
     expect(alertTriggerText(14000, false)).toBe(
       "Alerts when the price saved here is $14,000 or less. Update it when the dealer lowers the price.",
     );
-    const status = alertCheckedText(checked, vin, false, now);
+    const status = alertCheckedText(checked, vin, DEALER_DATA_COMING_SOON, now);
     expect(status).toBe(
       "Live dealer listings are coming soon. Until then, the alert compares the price saved here.",
     );
-    expect(alertCheckedText(civicAt(15000, 14000), undefined, false)).toBe(
-      status,
-    );
+    expect(
+      alertCheckedText(
+        civicAt(15000, 14000),
+        undefined,
+        DEALER_DATA_COMING_SOON,
+      ),
+    ).toBe(status);
   });
 
   it("describes the dealer check when dealer listings work", () => {
     expect(alertTriggerText(14000, true)).toContain(
       "Alerts when the dealer lists it at $14,000 or less.",
     );
-    expect(alertCheckedText(civicAt(15000, 14000), undefined, true)).toContain(
-      "this car has no VIN yet",
-    );
-    expect(alertCheckedText(civicAt(15000, 14000), vin, true)).toBe(
+    expect(
+      alertCheckedText(civicAt(15000, 14000), undefined, undefined),
+    ).toContain("this car has no VIN yet");
+    expect(alertCheckedText(civicAt(15000, 14000), vin, undefined)).toBe(
       "Not checked yet. CarPick checks the dealer listing when you open it.",
     );
-    expect(alertCheckedText(checked, vin, true, now)).toBe(
+    expect(alertCheckedText(checked, vin, undefined, now)).toBe(
       "Last checked today at 9:05 AM: the dealer listed it at $14,800. CarPick checks again when you open it.",
     );
   });

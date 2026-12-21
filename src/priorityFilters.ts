@@ -1,4 +1,3 @@
-import { DEALER_DATA_COMING_SOON } from "./dealerData";
 import type { Listing, MarketScore } from "./listing";
 
 /** The priorities scored 1–10 against real listings: price and mileage. */
@@ -97,10 +96,14 @@ export function anyPriorityOn(filters: PriorityFilters): boolean {
  */
 export function prioritiesHideAllMessage(
   filters: PriorityFilters,
-  dealerData: boolean,
+  /** Why the market scores are missing ("Live dealer listings are coming soon."), if they are. */
+  scoresMissing: string | undefined,
 ): string {
-  if (!dealerData && SCORED_PRIORITIES.some((name) => filters[name].on))
-    return `${DEALER_DATA_COMING_SOON} Price and mileage scores come from them, so turn off the Price and Mileage priorities to see your cars.`;
+  if (
+    scoresMissing !== undefined &&
+    SCORED_PRIORITIES.some((name) => filters[name].on)
+  )
+    return `${scoresMissing} Price and mileage scores come from them, so turn off the Price and Mileage priorities to see your cars.`;
   return "No saved cars reach the numbers in Your priorities. Lower a slider or turn one off.";
 }
 

@@ -324,13 +324,28 @@ import {
   startingTheme,
   type Theme,
 } from "./themeStore";
-import { DEALER_DATA_COMING_SOON, dealerDataEnabled } from "./dealerData";
+import {
+  DEALER_DATA_COMING_SOON,
+  dealerDataEnabled,
+  dealerExtrasMissing,
+  dealerProvider,
+} from "./dealerData";
 
 /**
  * False on the hosted site until it has a dealer-data backend (VITE_DEALER_DATA=off). Then no
- * dealer lookup runs, so a failed check never replaces a price or score saved where it worked.
+ * dealer search runs.
  */
-const dealerData = dealerDataEnabled(import.meta.env);
+const dealerSearch = dealerDataEnabled(import.meta.env);
+/** Where Find cars' listings come from: auto.dev, or Cardog (VITE_DEALER_PROVIDER=cardog). */
+const provider = dealerProvider(import.meta.env);
+/**
+ * Why the dealer extras are off (no backend, or Cardog's free plan, which only searches), or
+ * undefined when they run. When off, no lookup runs on its own, so a failed check never replaces
+ * a price or score saved where it worked, and no API credits are spent in the background.
+ */
+const extrasMissing = dealerExtrasMissing(import.meta.env);
+/** True when market scores, price checks, photos and the chart run (auto.dev only). */
+const dealerData = extrasMissing === undefined;
 
 const FIELD_NAMES: (keyof ListingFormInput)[] = [
   "make",
@@ -601,7 +616,7 @@ function renderListings(): void {
           filters.maxMileage !== null
         ? "No saved cars match these filters. Try a wider price, mileage or distance."
         : anyPriorityOn(priorityFilters)
-          ? prioritiesHideAllMessage(priorityFilters, dealerData)
+          ? prioritiesHideAllMessage(priorityFilters, extrasMissing)
           : mustHaves.length > 0
             ? `No saved car is confirmed to have ${mustHaveNames()} yet. Mark ${mustHaves.length === 1 ? "it" : "them"} Has it in a car's Details → Checklist (or paste its dealer listing there), or unpick ${mustHaves.length === 1 ? "it" : "one"} under Your must-haves.`
             : "No cars match the deal ratings you picked.",
@@ -992,7 +1007,7 @@ function renderPriceAlert(): void {
   setText(
     "#price-alert-when",
     !dealerData
-      ? `${DEALER_DATA_COMING_SOON} Until then, alerts compare each car's saved price.`
+      ? `${extrasMissing} Until then, alerts compare each car's saved price.`
       : checkingPrices
         ? "Checking each car's dealer listing…"
         : `Checks when you open CarPick${last ? ` · last checked ${formatCheckedAt(last)}` : ""}`,
@@ -1544,7 +1559,7 @@ function openPriceDialog(listing: Listing): void {
   updateAlertTrigger();
   setText(
     "#alert-checked",
-    alertCheckedText(listing, carVin(listing), dealerData),
+    alertCheckedText(listing, carVin(listing), extrasMissing),
   );
   newLocationInput.value = listing.location?.label ?? "";
   // The type comes with the car (from its listing or Add a car), so it's shown, not changed.
@@ -1839,13 +1854,13 @@ function showPage(): void {
     window.scrollTo(0, 0);
     // Searching dealer listings comes first, so start there (focus would scroll past it).
     const blank = pendingFound === null && !filledFromQuiz;
-    if (dealerData && blank) addSearchCar.focus();
+    if (dealerSearch && blank) addSearchCar.focus();
     else {
       showManualForm(true);
       // Without dealer listings, stay at the top so the "coming soon" note is seen first.
       carPicker
         .activeControl("year")
-        .focus({ preventScroll: !dealerData && blank });
+        .focus({ preventScroll: !dealerSearch && blank });
     }
     return;
   }
@@ -2663,7 +2678,7 @@ function clearAddForm(): void {
   addSearch.redraw();
   document.querySelector<HTMLElement>("#similar-note")!.hidden = true;
   // Without dealer listings, the form is the way to add a car, so it starts open.
-  showManualForm(!dealerData);
+  showManualForm(!dealerSearch);
 }
 
 function showFormProblem(errors: ListingErrors): void {
@@ -3368,6 +3383,8 @@ interface DealerSearch {
   start: number;
 }
 const FIND_PAGE_SIZE = 20;
+/** Cardog's free searches left at which Find cars starts saying how many remain. */
+const LOW_CREDITS = 10;
 
 /**
  * Dealer-listing results on a page: runs a search, shows its cars nearest first with
@@ -3395,8 +3412,12 @@ function dealerResults(parts: {
   const cars = new Map<string, FoundCar>();
   /** Where the searched ZIP is, to work out how far each dealer is. */
   let origin: CarLocation | undefined;
-  /** How many listings match the search in all, from auto.dev. */
+  /** How many listings match the search in all, from auto.dev (Cardog gives a lower bound). */
   let total = 0;
+  /** From Cardog, which doesn't count matches: whether another page may follow. */
+  let more: boolean | undefined;
+  /** Cardog's free searches left this month, when it said. */
+  let creditsLeft: number | undefined;
 
   /** Draws the cars (of the picked type, if any) and says how many there are. */
   function render(): void {
@@ -3417,14 +3438,22 @@ function dealerResults(parts: {
     const typeWord = /^[A-Z][a-z]/.test(typeName)
       ? typeName.toLowerCase()
       : typeName;
+    // Cardog asks to be named with its listings; when its free searches run low, say so.
+    const source =
+      provider === "cardog"
+        ? ` Listings from Cardog.${creditsLeft !== undefined && creditsLeft <= LOW_CREDITS ? ` ${creditsLeft} free ${creditsLeft === 1 ? "search" : "searches"} left this month.` : ""}`
+        : "";
     parts.summary.textContent =
-      total === 0
+      (total === 0 || (more !== undefined && cars.size === 0)
         ? `No ${searched}. Try a wider distance, or check the spelling.`
         : type === "" || shown.length === cars.size
-          ? `Showing ${cars.size} of ${total.toLocaleString("en-US")} ${searched}, nearest first.`
+          ? more !== undefined
+            ? `Showing ${cars.size} ${searched}, nearest first.`
+            : `Showing ${cars.size} of ${total.toLocaleString("en-US")} ${searched}, nearest first.`
           : shown.length === 0
             ? `None of the ${cars.size} ${searched} shown so far are ${typeWord}. Tap ${typeName} again to see them all.`
-            : `Showing ${shown.length} ${typeWord} of the ${cars.size} ${searched} shown so far, nearest first.`;
+            : `Showing ${shown.length} ${typeWord} of the ${cars.size} ${searched} shown so far, nearest first.`) +
+      source;
   }
 
   async function run(): Promise<void> {
@@ -3434,9 +3463,26 @@ function dealerResults(parts: {
     parts.button.disabled = true;
     parts.more.hidden = true;
     parts.summary.textContent = "Searching dealer listings…";
-    const result = dealerData
-      ? await searchCars(search)
-      : { error: DEALER_DATA_COMING_SOON };
+    // Cardog searches around a spot, so the ZIP is looked up first (free, from OpenStreetMap),
+    // and a ZIP that can't be found never spends a search.
+    if (provider === "cardog" && search.start === 0) {
+      const resolved = await resolveLocation(search.zip, undefined);
+      if (request !== latest) return;
+      origin = "error" in resolved ? undefined : resolved.location;
+      if (origin === undefined) {
+        parts.button.disabled = false;
+        parts.summary.textContent = "";
+        parts.error.textContent = `Couldn't find where ${search.zip} is. Check the ZIP code and try again.`;
+        return;
+      }
+    }
+    const result = !dealerSearch
+      ? { error: DEALER_DATA_COMING_SOON }
+      : await searchCars(
+          provider === "cardog" && origin
+            ? { ...search, at: { lat: origin.lat, lon: origin.lon } }
+            : search,
+        );
     if (request !== latest) return;
     if ("error" in result) {
       parts.button.disabled = false;
@@ -3445,7 +3491,7 @@ function dealerResults(parts: {
       return;
     }
     parts.error.textContent = "";
-    if (search.start === 0) {
+    if (search.start === 0 && provider !== "cardog") {
       const resolved = await resolveLocation(search.zip, undefined);
       if (request !== latest) return;
       origin = "error" in resolved ? undefined : resolved.location;
@@ -3457,6 +3503,8 @@ function dealerResults(parts: {
     cars.clear();
     for (const car of sorted) cars.set(car.id, car);
     total = result.total;
+    more = result.more;
+    creditsLeft = result.creditsLeft ?? creditsLeft;
     // Search stays off until the listings are all placed and shown.
     parts.button.disabled = false;
     // Remembered first, so a search saved while loading doesn't flag its own listings.
@@ -3464,7 +3512,10 @@ function dealerResults(parts: {
     render();
     // Some listings are left out (no price or miles), so count pages, not cars shown.
     parts.more.hidden =
-      search.start + FIND_PAGE_SIZE >= result.total || result.cars.length === 0;
+      result.more !== undefined
+        ? !result.more
+        : search.start + FIND_PAGE_SIZE >= result.total ||
+          result.cars.length === 0;
   }
 
   parts.more.addEventListener("click", () => {
@@ -3842,7 +3893,7 @@ async function openSavedSearch(id: string): Promise<void> {
 
 saveSearchButton.addEventListener("click", () => {
   // Without dealer listings a saved search could never run, so don't ask for its filters.
-  if (!dealerData) {
+  if (!dealerSearch) {
     setText(
       "#add-search-error",
       `${DEALER_DATA_COMING_SOON} Saved searches run on them, so there's nothing to save yet.`,
@@ -3986,17 +4037,18 @@ function showManualForm(open: boolean): void {
   addManuallyLink.textContent = open ? "Hide the form" : "Add manually";
 }
 
-if (!dealerData) {
+if (!dealerSearch) {
   setText(
     ".add-search .browse-hint",
     `${DEALER_DATA_COMING_SOON} Until then, add the car you found with the form below.`,
   );
-  setText(
-    "#priority-note",
-    `Price and mileage are scored 1–10 against real listings of the same model near each car. ${DEALER_DATA_COMING_SOON} Until then, cars have no price or mileage score, so use Year here. Pick a From year alone for one year, or a To year too for a range.`,
-  );
   showManualForm(true);
 }
+if (!dealerData)
+  setText(
+    "#priority-note",
+    `Price and mileage are scored 1–10 against real listings of the same model near each car. ${extrasMissing} Until then, cars have no price or mileage score, so use Year here. Pick a From year alone for one year, or a To year too for a range.`,
+  );
 
 addManuallyLink.addEventListener("click", () => {
   const open = manualForm.hidden === true;
@@ -4157,7 +4209,7 @@ function whyContent(car: Listing, which: ScoredPriority): HTMLElement[] {
         "",
         dealerData
           ? "CarPick is still looking up similar listings for this car. Try again in a moment."
-          : `${DEALER_DATA_COMING_SOON} Market scores come from them, so this car doesn't have one yet.`,
+          : `${extrasMissing} Market scores come from them, so this car doesn't have one yet.`,
       ),
     ];
   const parts: HTMLElement[] = [];
@@ -5456,7 +5508,7 @@ async function loadPriceChart(): Promise<void> {
   const listing = detailsListing();
   if (!listing || priceChartHolder.childElementCount > 0) return;
   if (!dealerData) {
-    setText("#price-chart-status", DEALER_DATA_COMING_SOON);
+    setText("#price-chart-status", extrasMissing);
     return;
   }
   const key = priceChartKey(listing);
@@ -6893,7 +6945,7 @@ dealerRefresh.addEventListener("click", async () => {
       "#dealer-status",
       dealerData
         ? "Couldn't reach auto.dev or NHTSA. Try again in a moment."
-        : `Couldn't reach NHTSA. Try again in a moment. ${DEALER_DATA_COMING_SOON}`,
+        : `Couldn't reach NHTSA. Try again in a moment. ${extrasMissing}`,
     );
     return;
   }

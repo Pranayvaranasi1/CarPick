@@ -52,8 +52,9 @@ type-checks on every push and pull request. It deploys nothing and needs no secr
 The `VITE_*` values end up in the page, which is how Firebase web apps work: accounts are
 protected by `firestore.rules` and the Authorized domains, not by hiding them.
 
-Never add `AUTODEV_API_KEY`, or any other server-side key, as a Pages build variable: anything
-passed to the build ends up in a public page. Locally the key lives only in `.env`.
+Never add `AUTODEV_API_KEY`, `CARDOG_API_KEY`, or any other server-side key, as a Pages build
+variable: anything passed to the build ends up in a public page. The Cardog key is a Pages
+**secret** instead (see below), which only the Function on Cloudflare's servers can read. Locally the key lives only in `.env`.
 
 Only `dist/` is published: the page, its scripts and styles, and the pictures in `public/`.
 Git-ignored files (`.env`, session logs, local notes) are never in the repository, so
@@ -69,3 +70,33 @@ there and never asks for them. They work locally with `npm run dev` and an auto.
 Putting them online would need a server that holds the auto.dev key as a secret and limits how
 often it calls auto.dev, so a public site can't use up the API's monthly quota. That isn't
 planned for now: the hosted site stays static and free.
+
+## Trying Cardog on a preview (the `cardog` branch)
+
+The `cardog` branch adds a second listings provider, [Cardog](https://cardog.app)'s free API
+plan (50 credits a month, 1 per search, no card), without changing auto.dev's code:
+
+- `server/cardog.ts` checks a search, asks Cardog and returns listings in auto.dev's shape.
+- `functions/api/find-cars.ts` is a Cloudflare Pages Function: on the hosted site it answers
+  `/api/find-cars` from Cloudflare's servers with the `CARDOG_API_KEY` secret, so the key never
+  reaches the browser. Nothing else under `/api` exists there.
+- `VITE_DEALER_PROVIDER=cardog` switches the page: Find cars and saved searches ask Cardog when
+  someone clicks Search, the ZIP is turned into coordinates first (OpenStreetMap, free), and the
+  extras built on auto.dev stay off, so nothing spends credits in the background.
+
+Cloudflare builds every pushed branch as a preview at `https://cardog.carpick-app.pages.dev`.
+Previews read the **Preview** environment's variables, so production is unaffected:
+
+1. Settings → Variables and Secrets → **Preview**: add `VITE_DEALER_PROVIDER` = `cardog`, and
+   make sure `VITE_DEALER_DATA` isn't `off` there. Copy the `VITE_FIREBASE_*` and sign-in values
+   if accounts should work on the preview.
+2. Same place, add `CARDOG_API_KEY` as a **Secret** (encrypted), for Preview only.
+3. Retry the branch's latest deployment, so the build picks up the variables.
+
+When Cardog's credits run out it answers 402 until the month resets, and the page says the
+month's free searches are used up. The free plan can't be charged: only buying a credit pack
+or a paid plan would cost money.
+
+**Switching back to auto.dev:** remove `VITE_DEALER_PROVIDER` (or set it to `autodev`). The
+auto.dev code was never changed. Merging this branch into `main` would also deploy the Function
+to production, where without a `CARDOG_API_KEY` secret it only answers "isn't set up".

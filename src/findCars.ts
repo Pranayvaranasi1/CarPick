@@ -1,4 +1,5 @@
-import type { FindCarsResult, FoundCar } from "../server/autodev";
+import type { FindCarsResult } from "../server/autodev";
+import type { CardogCar } from "../server/cardog";
 import type { BodyType } from "./bodyTypes";
 import { DEALER_DATA_COMING_SOON } from "./dealerData";
 import { featuresFromListing, fillAnswers } from "./mustHaves";
@@ -11,7 +12,19 @@ import {
 } from "./listing";
 import { distanceMiles } from "./localDeals";
 
-export type { FoundCar };
+/** One dealer listing, from auto.dev or Cardog (which also says how long it has been listed). */
+export type FoundCar = CardogCar;
+
+/**
+ * A page of listings. auto.dev counts every match; Cardog doesn't, so its `total` is a lower
+ * bound and `more` says whether another page may follow.
+ */
+export type FoundCars = FindCarsResult & {
+  cars: FoundCar[];
+  more?: boolean;
+  /** Cardog's free searches left this month. */
+  creditsLeft?: number;
+};
 
 /** How far the user can pick on Find cars, in miles (the backend accepts the same). */
 export const FIND_DISTANCES = [10, 25, 50, 100];
@@ -53,14 +66,20 @@ export function foundTitle(car: FoundCar): string {
   return [car.year, car.make, car.model, trim].filter(Boolean).join(" ");
 }
 
-/** "Example Toyota · Lafayette, IN · 3 mi away". */
+/** "Example Toyota · Lafayette, IN · 3 mi away", and "listed 5 days ago" when Cardog says. */
 export function dealerLine(car: FoundCar): string {
   const place = [car.city, car.state].filter(Boolean).join(", ");
   const away =
     car.distance === undefined
       ? ""
       : `${car.distance < 1 ? "under 1" : Math.round(car.distance)} mi away`;
-  return [car.dealerName ?? "Dealer not listed", place, away]
+  const listed =
+    car.daysListed === undefined
+      ? ""
+      : car.daysListed === 0
+        ? "listed today"
+        : `listed ${car.daysListed} day${car.daysListed === 1 ? "" : "s"} ago`;
+  return [car.dealerName ?? "Dealer not listed", place, away, listed]
     .filter(Boolean)
     .join(" · ");
 }
@@ -138,15 +157,20 @@ export async function searchCars(
     zip: string;
     radius: number;
     start: number;
+    /** The ZIP's spot, which Cardog searches around (auto.dev takes the ZIP itself). */
+    at?: { lat: number; lon: number };
   },
   fetchFn: typeof fetch = fetch,
-): Promise<FindCarsResult | { error: string }> {
+): Promise<FoundCars | { error: string }> {
   const query = new URLSearchParams({
     make: params.make,
     model: params.model,
     zip: params.zip,
     radius: String(params.radius),
     start: String(params.start),
+    ...(params.at
+      ? { lat: params.at.lat.toFixed(4), lng: params.at.lon.toFixed(4) }
+      : {}),
   });
   let response: Response;
   try {
@@ -158,7 +182,7 @@ export async function searchCars(
     "application/json",
   );
   if (!isJson) return { error: DEALER_DATA_COMING_SOON };
-  const body = (await response.json()) as FindCarsResult | { error: string };
+  const body = (await response.json()) as FoundCars | { error: string };
   return response.ok || "error" in body
     ? body
     : { error: "Something went wrong. Try again." };

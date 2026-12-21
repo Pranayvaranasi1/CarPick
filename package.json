@@ -10,6 +10,7 @@
     "test": "vitest run",
     "format": "prettier --write .",
     "dev:emulators": "vite --mode emulators",
+    "dev:cardog": "VITE_DEALER_PROVIDER=cardog vite",
     "emulators": "firebase emulators:start --project demo-carpick",
     "test:rules": "firebase emulators:exec --only auth,firestore --project demo-carpick \"vitest run src/firestoreRules.test.ts src/providerSignIn.test.ts\""
   },

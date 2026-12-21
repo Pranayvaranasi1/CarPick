@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { DEALER_DATA_COMING_SOON } from "./dealerData";
 import { Listing } from "./listing";
 import {
   DEFAULT_PRIORITY_FILTERS,
@@ -121,22 +122,22 @@ describe("when priorities hide every car", () => {
   // Regression: the hosted site has no dealer listings, so no car can ever reach a price
   // score, yet it told people to lower the slider.
   it("says scores are coming soon on a site without dealer listings", () => {
-    const message = prioritiesHideAllMessage(priceOn, false);
+    const message = prioritiesHideAllMessage(priceOn, DEALER_DATA_COMING_SOON);
     expect(message).toContain("Live dealer listings are coming soon.");
     expect(message).toContain("turn off the Price and Mileage priorities");
     expect(message).not.toContain("Lower a slider");
   });
 
   it("asks to lower a slider when scores can be looked up", () => {
-    expect(prioritiesHideAllMessage(priceOn, true)).toBe(
+    expect(prioritiesHideAllMessage(priceOn, undefined)).toBe(
       "No saved cars reach the numbers in Your priorities. Lower a slider or turn one off.",
     );
   });
 
   it("keeps the usual message when only Year hides cars, which works without dealers", () => {
-    expect(prioritiesHideAllMessage(yearOnly, false)).toContain(
-      "Lower a slider or turn one off.",
-    );
+    expect(
+      prioritiesHideAllMessage(yearOnly, DEALER_DATA_COMING_SOON),
+    ).toContain("Lower a slider or turn one off.");
   });
 });
 

@@ -1,4 +1,3 @@
-import { DEALER_DATA_COMING_SOON } from "./dealerData";
 import { formatPrice } from "./format";
 import type { Listing, PricePoint } from "./listing";
 
@@ -158,11 +157,12 @@ export function alertTriggerText(target: number, dealerData: boolean): string {
 export function alertCheckedText(
   listing: Listing,
   vin: string | undefined,
-  dealerData: boolean,
+  /** Why CarPick can't check dealer listings ("Live dealer listings are coming soon."), if so. */
+  checksMissing: string | undefined,
   now: Date = new Date(),
 ): string {
-  if (!dealerData)
-    return `${DEALER_DATA_COMING_SOON} Until then, the alert compares the price saved here.`;
+  if (checksMissing !== undefined)
+    return `${checksMissing} Until then, the alert compares the price saved here.`;
   const check = listing.priceCheck;
   if (!vin)
     return "CarPick checks the dealer listing when you open it, but this car has no VIN yet. Run the VIN check in Details to link its listing.";
