@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 205">
+  <!-- CarPick's own drawing of an angular stainless-steel electric pickup, seen from the side. -->
+  <defs>
+    <linearGradient id="steel" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#eef0f2" />
+      <stop offset="0.55" stop-color="#c3c8ce" />
+      <stop offset="1" stop-color="#959ba3" />
+    </linearGradient>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3a4452" />
+      <stop offset="1" stop-color="#12161c" />
+    </linearGradient>
+  </defs>
+  <ellipse cx="140" cy="168" rx="126" ry="6" fill="#000000" opacity="0.22" />
+  <!-- Body: one straight line up the hood to the roof's peak, and one down to the tailgate -->
+  <path
+    d="M16 116 L142 60 L266 98 L268 104 L266 136 L237.4 136 A28 28 0 0 0 182.6 136 L95.4 136 A28 28 0 0 0 40.6 136 L18 136 L14 122 Z"
+    fill="url(#steel)"
+    stroke="#7d838b"
+    stroke-width="1"
+    stroke-linejoin="round"
+  />
+  <!-- Dark lower cladding and wheel arches -->
+  <path
+    d="M18 127 L266 127 L266 136 L237.4 136 A28 28 0 0 0 182.6 136 L95.4 136 A28 28 0 0 0 40.6 136 L18 136 Z"
+    fill="#2b2e33"
+  />
+  <path d="M237.4 136 A28 28 0 0 0 182.6 136" fill="none" stroke="#2b2e33" stroke-width="6" />
+  <path d="M95.4 136 A28 28 0 0 0 40.6 136" fill="none" stroke="#2b2e33" stroke-width="6" />
+  <!-- Side windows -->
+  <path d="M72 106 L138 71 L147 71 L204 95 L204 106 Z" fill="url(#glass)" />
+  <line x1="142" y1="71" x2="142" y2="106" stroke="#c3c8ce" stroke-width="2.5" />
+  <!-- Door seams and the bed's edge -->
+  <g stroke="#8f959d" stroke-width="1" fill="none">
+    <line x1="142" y1="106" x2="142" y2="127" />
+    <line x1="98" y1="106" x2="98" y2="127" />
+    <line x1="204" y1="106" x2="204" y2="127" />
+    <line x1="204" y1="95" x2="266" y2="101" />
+  </g>
+  <!-- Highlight along the top edge -->
+  <polyline points="17,115 142,60.5 265,98" fill="none" stroke="#ffffff" stroke-width="1.4" opacity="0.8" />
+  <!-- Front light bar and tail light -->
+  <line x1="15" y1="117.5" x2="34" y2="109" stroke="#ffffff" stroke-width="3" stroke-linecap="round" />
+  <line x1="257" y1="101" x2="267" y2="104" stroke="#e5484d" stroke-width="3" stroke-linecap="round" />
+  <!-- Wheels with flat aero covers -->
+  <g>
+    <circle cx="68" cy="142" r="23" fill="#17181b" />
+    <circle cx="68" cy="142" r="15" fill="#4a4e55" />
+    <g stroke="#30333a" stroke-width="1.5">
+      <line x1="68" y1="127" x2="68" y2="157" />
+      <line x1="55" y1="134.5" x2="81" y2="149.5" />
+      <line x1="55" y1="149.5" x2="81" y2="134.5" />
+    </g>
+    <circle cx="68" cy="142" r="5" fill="#26282c" />
+  </g>
+  <g>
+    <circle cx="210" cy="142" r="23" fill="#17181b" />
+    <circle cx="210" cy="142" r="15" fill="#4a4e55" />
+    <g stroke="#30333a" stroke-width="1.5">
+      <line x1="210" y1="127" x2="210" y2="157" />
+      <line x1="197" y1="134.5" x2="223" y2="149.5" />
+      <line x1="197" y1="149.5" x2="223" y2="134.5" />
+    </g>
+    <circle cx="210" cy="142" r="5" fill="#26282c" />
+  </g>
+</svg>

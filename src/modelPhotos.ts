@@ -1,6 +1,6 @@
 /** Pictures shipped with CarPick for specific models, in public/cars/. */
 const MODEL_PHOTOS: Record<string, string> = {
-  "tesla|cybertruck": "cars/cybertruck.webp",
+  "tesla|cybertruck": "cars/cybertruck.svg",
 };
 
 /** The address of CarPick's own picture of this model, if it has one. */

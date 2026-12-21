@@ -222,12 +222,14 @@ import {
   newestModelYear,
   parsePrice,
   parseTargetPrice,
+  SEARCH_ZIP_ERROR,
   todayString,
   type ListingErrors,
   type ListingFormInput,
   type MarketScore,
   type MarketScores,
   zipCodeError,
+  zipErrorFixed,
 } from "./listing";
 import { loadLastLocation, saveLastLocation } from "./lastLocationStore";
 import { restoreListing, withoutListing } from "./listingEdits";
@@ -3660,7 +3662,7 @@ function zipAndDistance(
   const zip = zipInput.value.trim();
   return isZipCode(zip)
     ? { zip, radius: Number(radiusSelect.value) }
-    : { error: "Enter a 5-digit ZIP code." };
+    : { error: SEARCH_ZIP_ERROR };
 }
 
 /** Where a dealer is, from the ZIP code when auto.dev didn't give its spot. */
@@ -3998,6 +4000,13 @@ document
     addSearchZip.value = "";
     similarFrom = null;
   });
+
+// The ZIP message goes away as soon as a valid ZIP is typed, without searching again.
+addSearchZip.addEventListener("input", () => {
+  const error = document.querySelector<HTMLElement>("#add-search-error")!;
+  if (zipErrorFixed(error.textContent ?? "", addSearchZip.value))
+    setText("#add-search-error", "");
+});
 
 addSearchForm.addEventListener("submit", (event) => {
   event.preventDefault();

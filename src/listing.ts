@@ -561,6 +561,14 @@ export function isZipCode(text: string): boolean {
   return /^\d{5}$/.test(text.trim());
 }
 
+/** What a dealer search says when its ZIP code isn't 5 digits. */
+export const SEARCH_ZIP_ERROR = "Enter a 5-digit ZIP code.";
+
+/** True when the search's message is about the ZIP code and the ZIP typed now is valid. */
+export function zipErrorFixed(shownError: string, typedZip: string): boolean {
+  return shownError.startsWith(SEARCH_ZIP_ERROR) && isZipCode(typedZip);
+}
+
 /** crypto.randomUUID only exists on HTTPS and localhost, not when opening the dev server by IP on a phone. */
 function newListingId(): string {
   if (typeof crypto.randomUUID === "function") return crypto.randomUUID();

@@ -4,10 +4,10 @@ import { modelPhotoUrl } from "./modelPhotos";
 describe("modelPhotoUrl", () => {
   it("has a picture for the Tesla Cybertruck, however it's capitalized", () => {
     expect(modelPhotoUrl("Tesla", "Cybertruck")).toMatch(
-      /cars\/cybertruck\.webp$/,
+      /cars\/cybertruck\.svg$/,
     );
     expect(modelPhotoUrl("TESLA", " cybertruck ")).toMatch(
-      /cars\/cybertruck\.webp$/,
+      /cars\/cybertruck\.svg$/,
     );
   });
 

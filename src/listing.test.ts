@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { Listing, type ListingFormInput } from "./listing";
+import {
+  Listing,
+  SEARCH_ZIP_ERROR,
+  type ListingFormInput,
+  zipErrorFixed,
+} from "./listing";
 
 const validInput: ListingFormInput = {
   make: "Honda",
@@ -191,5 +196,27 @@ describe("Listing.fromForm", () => {
       if (result.ok) return;
       expect(Object.keys(result.errors)).toEqual(["photoUrl"]);
     }
+  });
+});
+
+describe("zipErrorFixed", () => {
+  it("clears the search's ZIP message as soon as a valid ZIP is typed", () => {
+    expect(zipErrorFixed(SEARCH_ZIP_ERROR, "47901")).toBe(true);
+    expect(zipErrorFixed(SEARCH_ZIP_ERROR, " 08873 ")).toBe(true);
+    expect(
+      zipErrorFixed(`${SEARCH_ZIP_ERROR} Then save the search.`, "47901"),
+    ).toBe(true);
+  });
+
+  it("keeps it while the ZIP is still incomplete", () => {
+    expect(zipErrorFixed(SEARCH_ZIP_ERROR, "4790")).toBe(false);
+    expect(zipErrorFixed(SEARCH_ZIP_ERROR, "")).toBe(false);
+  });
+
+  it("leaves other messages, like a failed search, alone", () => {
+    expect(zipErrorFixed("Couldn't reach the dealer listings.", "47901")).toBe(
+      false,
+    );
+    expect(zipErrorFixed("", "47901")).toBe(false);
   });
 });
