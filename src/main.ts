@@ -135,6 +135,7 @@ import {
 import {
   newerYearGains,
   starText,
+  modelYearsProblem,
   versionKey,
   versionKeys,
   versionTimeline,
@@ -244,8 +245,10 @@ import {
   watchListingsFromOtherTabs,
 } from "./listingStore";
 import {
+  alertCheckedText,
   alertChoiceFor,
   alertTarget,
+  alertTriggerText,
   type AlertChoice,
   dealerPrice,
   formatCheckedAt,
@@ -292,6 +295,7 @@ import {
   anyPriorityOn,
   filterByPriorities,
   loadPriorityFilters,
+  prioritiesHideAllMessage,
   priorityRatings,
   savePriorityFilters,
   type PriorityRatings,
@@ -383,6 +387,17 @@ const saveCarButton = form.querySelector<HTMLButtonElement>(
 )!;
 const compareTray =
   document.querySelector<HTMLDivElement>("#compare-controls")!;
+// The page leaves this much room at the bottom so the tray never covers the last cards. On a
+// phone the tray's summary wraps onto more lines, so it follows the tray's real height.
+function makeRoomForTray(): void {
+  if (compareTray.offsetHeight > 0)
+    document.body.style.setProperty(
+      "--compare-tray-height",
+      `${compareTray.offsetHeight}px`,
+    );
+}
+// Its words change with each pick (renderSelection), and its width when the phone turns.
+new ResizeObserver(makeRoomForTray).observe(compareTray);
 const clearCompareButton = document.querySelector<HTMLButtonElement>(
   "#clear-compare-button",
 )!;
@@ -586,7 +601,7 @@ function renderListings(): void {
           filters.maxMileage !== null
         ? "No saved cars match these filters. Try a wider price, mileage or distance."
         : anyPriorityOn(priorityFilters)
-          ? "No saved cars reach the numbers in Your priorities. Lower a slider or turn one off."
+          ? prioritiesHideAllMessage(priorityFilters, dealerData)
           : mustHaves.length > 0
             ? `No saved car is confirmed to have ${mustHaveNames()} yet. Mark ${mustHaves.length === 1 ? "it" : "them"} Has it in a car's Details → Checklist (or paste its dealer listing there), or unpick ${mustHaves.length === 1 ? "it" : "one"} under Your must-haves.`
             : "No cars match the deal ratings you picked.",
@@ -1527,7 +1542,10 @@ function openPriceDialog(listing: Listing): void {
   for (const radio of alertRadios()) radio.checked = radio.value === choice;
   newTargetInput.value = choice === "custom" ? String(listing.targetPrice) : "";
   updateAlertTrigger();
-  setText("#alert-checked", alertCheckedText(listing));
+  setText(
+    "#alert-checked",
+    alertCheckedText(listing, carVin(listing), dealerData),
+  );
   newLocationInput.value = listing.location?.label ?? "";
   // The type comes with the car (from its listing or Add a car), so it's shown, not changed.
   setText(
@@ -1594,22 +1612,8 @@ function updateAlertTrigger(): void {
       ? "No alert for this car."
       : "error" in alert
         ? ""
-        : `Alerts when the dealer lists it at ${formatPrice(alert.target!)} or less. That price stays the same when the dealer's price changes.`,
+        : alertTriggerText(alert.target!, dealerData),
   );
-}
-
-/** When CarPick last checked this car's dealer listing, and what it found. */
-function alertCheckedText(listing: Listing): string {
-  const check = listing.priceCheck;
-  const vin = carVin(listing);
-  if (!vin)
-    return "CarPick checks the dealer listing when you open it, but this car has no VIN yet. Run the VIN check in Details to link its listing.";
-  if (!check)
-    return "Not checked yet. CarPick checks the dealer listing when you open it.";
-  const when = formatCheckedAt(check.checkedAt);
-  return check.price === null
-    ? `Last checked ${when}: price unavailable. CarPick checks again when you open it.`
-    : `Last checked ${when}: the dealer listed it at ${formatPrice(check.price)}. CarPick checks again when you open it.`;
 }
 
 for (const radio of alertRadios())
@@ -1961,7 +1965,6 @@ function undoRemove(): void {
     ?.focus();
 }
 
-/** A short message at the bottom; Undo only shows for removing a car, the one thing it can undo. */
 /** The toast's button: Undo after removing a car, Open checklist after saving a hidden one. */
 let toastAction: (() => void) | null = null;
 
@@ -2049,6 +2052,7 @@ function renderSelection(): void {
       textElement("strong", "", picked),
       textElement("span", "compare-tray-next", ` · ${nextStep}`),
     );
+  makeRoomForTray();
 }
 
 /** The card's compare button says whether this car is already in the comparison. */
@@ -2192,6 +2196,8 @@ function specsRequest(
   if (request === undefined) {
     request = fetchCarSpecs(car, versionId);
     specsRequests.set(key, request);
+    // An outage isn't kept, so asking again later (like reopening Model years) can work.
+    request.catch(() => specsRequests.delete(key));
   }
   return request;
 }
@@ -2546,6 +2552,28 @@ function showErrors(errors: ListingErrors): void {
   }
 }
 
+const FIX_FIELDS = "Please fix the highlighted fields.";
+
+/**
+ * Editing a field clears its error, so "Choose a year." doesn't stay under a year that's now
+ * chosen. Save checks everything again.
+ */
+function clearFieldError(event: Event): void {
+  const control = event.target as HTMLElement;
+  const name = control.id.replace(/-other$/, "") as keyof ListingFormInput;
+  if (!FIELD_NAMES.includes(name)) return;
+  setText(`#${name}-error`, "");
+  control.removeAttribute("aria-invalid");
+  fieldControl(name).removeAttribute("aria-invalid");
+  if (
+    formStatus.textContent === FIX_FIELDS &&
+    form.querySelector("[aria-invalid]") === null
+  )
+    formStatus.textContent = "";
+}
+form.addEventListener("input", clearFieldError);
+form.addEventListener("change", clearFieldError);
+
 function fieldControl(name: keyof ListingFormInput): HTMLElement {
   return name === "year" || name === "make" || name === "model"
     ? carPicker.activeControl(name)
@@ -2640,7 +2668,7 @@ function clearAddForm(): void {
 
 function showFormProblem(errors: ListingErrors): void {
   showErrors(errors);
-  formStatus.textContent = "Please fix the highlighted fields.";
+  formStatus.textContent = FIX_FIELDS;
   formStatus.className = "status status-error";
 }
 
@@ -3073,7 +3101,6 @@ function saveLoanPlan(id: string, changes: Partial<LoanPlan>): void {
 /** Each model's years once loaded, by make and model, so reopening doesn't fetch them again. */
 const modelYearsCache = new Map<string, Promise<ModelYear[]>>();
 
-/** Every year in range for the car's make and model, one year at a time to go easy on the services. */
 /** The car looked up: a year, make and model, and the fueleconomy.gov version if one is known. */
 interface ModelYearsCar {
   year: number;
@@ -3082,6 +3109,7 @@ interface ModelYearsCar {
   specsId?: number;
 }
 
+/** Every year in range for the car's make and model, one year at a time to go easy on the services. */
 function loadModelYears(
   listing: ModelYearsCar,
   onYear: (year: number) => void,
@@ -3097,20 +3125,27 @@ function loadModelYears(
         onYear(year);
         const car = { year, make: listing.make, model: listing.model };
         const [specs, safety] = await Promise.all([
-          specsRequest(car, undefined).catch((): CarSpecs[] => []),
+          specsRequest(car, undefined).catch(() => null),
           fetchSafetyFacts(car).catch(() => null),
         ]);
         years.push({
           year,
-          specs: specs.length > 0 ? specs : null,
+          specs: specs !== null && specs.length > 0 ? specs : null,
           stars: safety?.stars ?? null,
+          ...(specs === null && { specsUnreachable: true as const }),
         });
       }
       return years;
     })();
     modelYearsCache.set(key, request);
-    // A failed load can be tried again by reopening the car.
-    request.catch(() => modelYearsCache.delete(key));
+    // A failed load, or one with years fueleconomy.gov didn't answer for, can be tried again
+    // by reopening the car.
+    request
+      .then((years) => {
+        if (years.some((year) => year.specsUnreachable))
+          modelYearsCache.delete(key);
+      })
+      .catch(() => modelYearsCache.delete(key));
   }
   return request;
 }
@@ -3126,17 +3161,12 @@ async function showModelYears(
   });
   // A newer pick may have started while this one loaded; only the latest one draws.
   if (body.dataset.car !== modelYearsKey(listing)) return;
-  const keys = versionKeys(years);
-  if (keys.length === 0) {
-    body.replaceChildren(
-      textElement(
-        "p",
-        "loan-totals",
-        "fueleconomy.gov has nothing for this model in these years.",
-      ),
-    );
+  const problem = modelYearsProblem(years);
+  if (problem !== null) {
+    body.replaceChildren(textElement("p", "loan-totals", problem));
     return;
   }
+  const keys = versionKeys(years);
   // Start on the version picked for the car, else the most common one in its year.
   const own = years.find((y) => y.year === listing.year)?.specs ?? [];
   const picked = own.find((s) => s.id === listing.specsId);
@@ -3811,6 +3841,14 @@ async function openSavedSearch(id: string): Promise<void> {
 }
 
 saveSearchButton.addEventListener("click", () => {
+  // Without dealer listings a saved search could never run, so don't ask for its filters.
+  if (!dealerData) {
+    setText(
+      "#add-search-error",
+      `${DEALER_DATA_COMING_SOON} Saved searches run on them, so there's nothing to save yet.`,
+    );
+    return;
+  }
   const filters = currentSearchFilters();
   if ("error" in filters) {
     setText("#add-search-error", `${filters.error} Then save the search.`);
@@ -3952,6 +3990,10 @@ if (!dealerData) {
   setText(
     ".add-search .browse-hint",
     `${DEALER_DATA_COMING_SOON} Until then, add the car you found with the form below.`,
+  );
+  setText(
+    "#priority-note",
+    `Price and mileage are scored 1–10 against real listings of the same model near each car. ${DEALER_DATA_COMING_SOON} Until then, cars have no price or mileage score, so use Year here. Pick a From year alone for one year, or a To year too for a range.`,
   );
   showManualForm(true);
 }

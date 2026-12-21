@@ -5,6 +5,7 @@ import {
   filterByPriorities,
   loadPriorityFilters,
   pickYear,
+  prioritiesHideAllMessage,
   priorityRatings,
   savePriorityFilters,
   yearRangeLabel,
@@ -104,6 +105,38 @@ describe("priority filters", () => {
       "civic",
       "golf",
     ]);
+  });
+});
+
+describe("when priorities hide every car", () => {
+  const priceOn: PriorityFilters = {
+    ...DEFAULT_PRIORITY_FILTERS,
+    price: { on: true, min: 5 },
+  };
+  const yearOnly: PriorityFilters = {
+    ...DEFAULT_PRIORITY_FILTERS,
+    year: { from: 2020, to: null },
+  };
+
+  // Regression: the hosted site has no dealer listings, so no car can ever reach a price
+  // score, yet it told people to lower the slider.
+  it("says scores are coming soon on a site without dealer listings", () => {
+    const message = prioritiesHideAllMessage(priceOn, false);
+    expect(message).toContain("Live dealer listings are coming soon.");
+    expect(message).toContain("turn off the Price and Mileage priorities");
+    expect(message).not.toContain("Lower a slider");
+  });
+
+  it("asks to lower a slider when scores can be looked up", () => {
+    expect(prioritiesHideAllMessage(priceOn, true)).toBe(
+      "No saved cars reach the numbers in Your priorities. Lower a slider or turn one off.",
+    );
+  });
+
+  it("keeps the usual message when only Year hides cars, which works without dealers", () => {
+    expect(prioritiesHideAllMessage(yearOnly, false)).toContain(
+      "Lower a slider or turn one off.",
+    );
   });
 });
 

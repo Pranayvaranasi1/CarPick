@@ -1,3 +1,5 @@
+import { DEALER_DATA_COMING_SOON } from "./dealerData";
+import { formatPrice } from "./format";
 import type { Listing, PricePoint } from "./listing";
 
 /** How far the price has moved since the car was first saved. */
@@ -140,4 +142,34 @@ export function alertTarget(
   return target > 0
     ? { target }
     : { error: "The price is too low for that drop." };
+}
+
+/**
+ * Under the alert buttons in Edit car: the price the alert goes off at. Without dealer listings
+ * (the hosted site until its backend exists) it can only compare the price saved here.
+ */
+export function alertTriggerText(target: number, dealerData: boolean): string {
+  return dealerData
+    ? `Alerts when the dealer lists it at ${formatPrice(target)} or less. That price stays the same when the dealer's price changes.`
+    : `Alerts when the price saved here is ${formatPrice(target)} or less. Update it when the dealer lowers the price.`;
+}
+
+/** When CarPick last checked this car's dealer listing, and what it found. */
+export function alertCheckedText(
+  listing: Listing,
+  vin: string | undefined,
+  dealerData: boolean,
+  now: Date = new Date(),
+): string {
+  if (!dealerData)
+    return `${DEALER_DATA_COMING_SOON} Until then, the alert compares the price saved here.`;
+  const check = listing.priceCheck;
+  if (!vin)
+    return "CarPick checks the dealer listing when you open it, but this car has no VIN yet. Run the VIN check in Details to link its listing.";
+  if (!check)
+    return "Not checked yet. CarPick checks the dealer listing when you open it.";
+  const when = formatCheckedAt(check.checkedAt, now);
+  return check.price === null
+    ? `Last checked ${when}: price unavailable. CarPick checks again when you open it.`
+    : `Last checked ${when}: the dealer listed it at ${formatPrice(check.price)}. CarPick checks again when you open it.`;
 }

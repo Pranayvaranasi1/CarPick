@@ -1,3 +1,4 @@
+import { DEALER_DATA_COMING_SOON } from "./dealerData";
 import type { Listing, MarketScore } from "./listing";
 
 /** The priorities scored 1–10 against real listings: price and mileage. */
@@ -87,6 +88,20 @@ export function anyPriorityOn(filters: PriorityFilters): boolean {
     filters.year.from !== null ||
     filters.year.to !== null
   );
+}
+
+/**
+ * What to say when Your priorities hide every car. Without dealer listings (the hosted site
+ * until its backend exists) no car can get a price or mileage score, so lowering the slider
+ * can't help: say why, and what does.
+ */
+export function prioritiesHideAllMessage(
+  filters: PriorityFilters,
+  dealerData: boolean,
+): string {
+  if (!dealerData && SCORED_PRIORITIES.some((name) => filters[name].on))
+    return `${DEALER_DATA_COMING_SOON} Price and mileage scores come from them, so turn off the Price and Mileage priorities to see your cars.`;
+  return "No saved cars reach the numbers in Your priorities. Lower a slider or turn one off.";
 }
 
 /**

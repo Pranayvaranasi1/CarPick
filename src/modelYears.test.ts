@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { CarSpecs } from "./carSpecs";
 import {
+  modelYearsProblem,
   newerYearGains,
   versionKey,
   versionKeys,
@@ -110,5 +111,39 @@ describe("model years", () => {
     const timeline = versionTimeline(gap, "4 cyl, 2.5 L · FWD");
     expect(timeline.find((y) => y.year === 2016)!.known).toBe(false);
     expect(timeline.find((y) => y.year === 2017)!.changes).toEqual([]);
+  });
+});
+
+describe("when there's no timeline to show", () => {
+  const year = (overrides: Partial<ModelYear>): ModelYear => ({
+    year: 2019,
+    specs: null,
+    stars: null,
+    ...overrides,
+  });
+
+  // Regression: with fueleconomy.gov down, Model years said it "has nothing for this model".
+  it("says fueleconomy.gov couldn't be reached during an outage", () => {
+    expect(
+      modelYearsProblem([
+        year({ year: 2018, specsUnreachable: true }),
+        year({ year: 2019, specsUnreachable: true }),
+      ]),
+    ).toBe("Couldn't reach fueleconomy.gov. Try again later.");
+  });
+
+  it("says there's no data when fueleconomy.gov answered with none", () => {
+    expect(modelYearsProblem([year({ year: 2018 }), year({})])).toBe(
+      "fueleconomy.gov has nothing for this model in these years.",
+    );
+  });
+
+  it("shows the timeline when any year has versions, even if another year failed", () => {
+    expect(
+      modelYearsProblem([
+        year({ year: 2018, specsUnreachable: true }),
+        year({ specs: [camry({})] }),
+      ]),
+    ).toBeNull();
   });
 });

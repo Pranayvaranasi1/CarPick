@@ -7,6 +7,19 @@ export interface ModelYear {
   specs: CarSpecs[] | null;
   /** NHTSA's overall crash stars for the year, or null when it wasn't tested or couldn't be loaded. */
   stars: StarRange | null;
+  /** True when fueleconomy.gov couldn't be reached for this year, so "no specs" isn't known. */
+  specsUnreachable?: true;
+}
+
+/**
+ * Why there's no timeline to show, or null when there is one. An outage must not read as
+ * "this model has no data", or people would think CarPick doesn't know their car.
+ */
+export function modelYearsProblem(years: readonly ModelYear[]): string | null {
+  if (versionKeys(years).length > 0) return null;
+  return years.some((year) => year.specsUnreachable)
+    ? "Couldn't reach fueleconomy.gov. Try again later."
+    : "fueleconomy.gov has nothing for this model in these years.";
 }
 
 /** How many years before and after the car's own year the timeline shows. */

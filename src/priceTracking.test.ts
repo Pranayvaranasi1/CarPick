@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { Listing } from "./listing";
 import {
+  alertCheckedText,
   alertChoiceFor,
   alertTarget,
+  alertTriggerText,
   dealerPrice,
   formatCheckedAt,
   formatShortDate,
@@ -175,5 +177,43 @@ describe("the price alert in Edit car", () => {
     expect(alertChoiceFor(52202, 51702)).toBe("500");
     expect(alertChoiceFor(52202, 51202)).toBe("1000");
     expect(alertChoiceFor(52202, 49000)).toBe("custom");
+  });
+});
+
+describe("price alert wording in Edit car", () => {
+  const vin = "2HGFC2F56KH512345";
+  const checked = civicAt(15000, 14000).with({
+    priceCheck: { price: 14800, checkedAt: "2026-12-21T09:05:00" },
+  });
+  const now = new Date("2026-12-21T12:00:00");
+
+  // Regression: the hosted site has no dealer listings, yet Edit car said the alert watches
+  // the dealer's price and asked for a VIN to link the listing.
+  it("says the alert compares the saved price on a site without dealer listings", () => {
+    expect(alertTriggerText(14000, false)).toBe(
+      "Alerts when the price saved here is $14,000 or less. Update it when the dealer lowers the price.",
+    );
+    const status = alertCheckedText(checked, vin, false, now);
+    expect(status).toBe(
+      "Live dealer listings are coming soon. Until then, the alert compares the price saved here.",
+    );
+    expect(alertCheckedText(civicAt(15000, 14000), undefined, false)).toBe(
+      status,
+    );
+  });
+
+  it("describes the dealer check when dealer listings work", () => {
+    expect(alertTriggerText(14000, true)).toContain(
+      "Alerts when the dealer lists it at $14,000 or less.",
+    );
+    expect(alertCheckedText(civicAt(15000, 14000), undefined, true)).toContain(
+      "this car has no VIN yet",
+    );
+    expect(alertCheckedText(civicAt(15000, 14000), vin, true)).toBe(
+      "Not checked yet. CarPick checks the dealer listing when you open it.",
+    );
+    expect(alertCheckedText(checked, vin, true, now)).toBe(
+      "Last checked today at 9:05 AM: the dealer listed it at $14,800. CarPick checks again when you open it.",
+    );
   });
 });
