@@ -1177,6 +1177,18 @@ legend.panel-title + * {
   font-variant-numeric: tabular-nums;
 }
 
+/* How old a dealer's price is, once it's over a day old (Visor). */
+.tile-numbers:has(.tile-as-of) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.tile-as-of {
+  flex-basis: 100%;
+  color: var(--muted);
+  font-size: 0.8rem;
+}
+
 /* Dealer, ZIP and drive: small, under the price. */
 .tile-place {
   margin: 2px 0 0;

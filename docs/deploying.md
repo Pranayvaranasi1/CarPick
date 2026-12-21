@@ -69,3 +69,53 @@ there and never asks for them. They work locally with `npm run dev` and an auto.
 Putting them online would need a server that holds the auto.dev key as a secret and limits how
 often it calls auto.dev, so a public site can't use up the API's monthly quota. That isn't
 planned for now: the hosted site stays static and free.
+
+## Trying Visor on a preview (the `visor` branch)
+
+The `visor` branch answers every dealer feature from [Visor](https://visor.vin/api)'s API
+instead of auto.dev, without changing auto.dev's code:
+
+- `server/visor.ts` asks Visor and returns the same shapes as `server/autodev.ts`, so the page
+  draws Find cars, photos, market scores, listing facts and the price vs miles chart unchanged.
+- `server/visorApi.ts` routes the five `/api` paths. The local dev server uses it when
+  `VITE_DEALER_PROVIDER=visor` (`npm run dev:visor`, with `VISOR_API_KEY` in `.env`).
+- `functions/api/[[route]].ts` is a Cloudflare Pages Function that answers `/api/*` on the
+  hosted site with the `VISOR_API_KEY` secret, so the key never reaches the browser. It only
+  answers CarPick's own pages (`Sec-Fetch-Site` or `Referer`), allows each visitor 40 requests
+  in 10 minutes (best effort: each Cloudflare copy counts on its own), and marks every answer
+  `no-store` and `noindex`. `public/robots.txt` keeps crawlers off `/api/`.
+
+**Cost.** Visor is pay-as-you-go from a prepaid balance. A new account gets a one-time $1
+starter credit, and each listing search costs $0.002, so the credit covers about 500 searches.
+With no card saved and auto top-up off, Visor can't charge anything: once the balance is gone
+it answers 402 and the page says "CarPick's free Visor credit is used up, so live dealer
+listings are paused." Requests per feature:
+
+| Feature                                                  | Visor requests                                                                |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| Find cars, each page of 20                               | 1 (2 when the model is really a trim, like "430i")                            |
+| Photo for a car added by hand                            | 1–2; a miss isn't asked again for 14 days                                     |
+| Market scores (every 14 days, or when price/ZIP changes) | 1 (2 when 100 miles finds fewer than 5)                                       |
+| Price vs miles chart (when the tab opens)                | 1 (2 when widening to 300 miles)                                              |
+| Listing facts (once per saved car)                       | 1                                                                             |
+| Price alerts                                             | 1 per alerted car, at most once a day on opening; Check prices now checks all |
+
+**Visor's terms** (Public API Agreement 2026-12-08) are met by: the key staying on the server;
+"Prices are dealers' asking prices: confirm with the dealer" and "Please don't copy or
+republish these listings" under the results; an "as of" date on a saved Visor price once it's
+over a day old (price checks already show when they were checked); nothing cached on the
+server; photos shown from their own links, never copied. Saved cars count as the user's saved
+vehicles, which the terms let CarPick keep beyond 30 days.
+
+**Setting up the preview** at `https://visor.carpick-app.pages.dev` (production is unaffected):
+
+1. Create a Visor account at https://visor.vin/account/api (no card), leave auto top-up off,
+   and create an API key.
+2. Cloudflare → Settings → Variables and Secrets → **Preview**: set `VITE_DEALER_PROVIDER` to
+   `visor` and add `VISOR_API_KEY` as a **Secret**. Previews share these variables, so the
+   `cardog` preview would also build as Visor on its next deploy.
+3. Retry the branch's latest deployment, so the build picks them up.
+
+**Switching back to auto.dev:** remove `VITE_DEALER_PROVIDER`. Merging this branch would also
+deploy the Function to production, where without `VISOR_API_KEY` it only says the key is missing
+(and the production build, with `VITE_DEALER_DATA=off`, never asks it).

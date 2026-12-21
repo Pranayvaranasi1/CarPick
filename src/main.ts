@@ -324,13 +324,35 @@ import {
   startingTheme,
   type Theme,
 } from "./themeStore";
-import { DEALER_DATA_COMING_SOON, dealerDataEnabled } from "./dealerData";
+import {
+  checkedRecently,
+  DEALER_DATA_COMING_SOON,
+  dealerDataEnabled,
+  dealerProvider,
+  priceAsOf,
+  VISOR_RESULTS_NOTE,
+} from "./dealerData";
+import {
+  missedRecently,
+  PHOTO_MISSES_KEY,
+  photoKey,
+  readPhotoMisses,
+  withMiss,
+} from "./photoMisses";
 
 /**
  * False on the hosted site until it has a dealer-data backend (VITE_DEALER_DATA=off). Then no
  * dealer lookup runs, so a failed check never replaces a price or score saved where it worked.
  */
 const dealerData = dealerDataEnabled(import.meta.env);
+/**
+ * True when dealer data comes from Visor (VITE_DEALER_PROVIDER=visor). Every Visor lookup is
+ * billed, so price alerts check once a day and photos that weren't found aren't asked for
+ * again for two weeks; and its terms ask for asking-price wording and dated prices.
+ */
+const visor = dealerData && dealerProvider(import.meta.env) === "visor";
+/** The dealer-data source's name, as buttons and messages say it. */
+const dealerSource = visor ? "Visor" : "auto.dev";
 
 const FIELD_NAMES: (keyof ListingFormInput)[] = [
   "make",
@@ -995,7 +1017,7 @@ function renderPriceAlert(): void {
       ? `${DEALER_DATA_COMING_SOON} Until then, alerts compare each car's saved price.`
       : checkingPrices
         ? "Checking each car's dealer listing…"
-        : `Checks when you open CarPick${last ? ` · last checked ${formatCheckedAt(last)}` : ""}`,
+        : `Checks ${visor ? "once a day " : ""}when you open CarPick${last ? ` · last checked ${formatCheckedAt(last)}` : ""}`,
   );
   checkPricesButton.hidden = !dealerData;
   checkPricesButton.disabled = checkingPrices;
@@ -1033,10 +1055,19 @@ const checkPricesButton =
  * saves it with the car. A car with no VIN, a listing that's gone, or an answer that
  * doesn't come back is saved as unavailable.
  */
-async function checkDealerPrices(): Promise<void> {
+/**
+ * Checks each alerted car's dealer listing. With Visor, opening CarPick only checks cars not
+ * checked in the last day (each check is billed); the Check now button checks them all.
+ */
+async function checkDealerPrices(everyCar = false): Promise<void> {
   if (checkingPrices || !dealerData) return;
+  const now = new Date();
   const alerted = listings.filter(
-    (listing) => listing.targetPrice !== undefined,
+    (listing) =>
+      listing.targetPrice !== undefined &&
+      (everyCar ||
+        !visor ||
+        !checkedRecently(listing.priceCheck?.checkedAt, now)),
   );
   if (alerted.length === 0) return;
   checkingPrices = true;
@@ -1057,7 +1088,7 @@ async function checkDealerPrices(): Promise<void> {
   renderListings();
 }
 
-checkPricesButton.addEventListener("click", () => void checkDealerPrices());
+checkPricesButton.addEventListener("click", () => void checkDealerPrices(true));
 
 /** Shows how many cars have each rating, and hides the filter until there are ratings. */
 function renderDealFilter(deals: Map<string, Deal> | null): void {
@@ -1093,6 +1124,12 @@ function carCard(
     textElement("span", "tile-price", formatPrice(listing.price)),
     textElement("span", "tile-miles", formatMileage(listing.mileage)),
   );
+  // A dealer's price from Visor shows how old it is once it's over a day old.
+  const asOf =
+    visor && listing.found
+      ? priceAsOf(listing.priceHistory.at(-1)?.date, todayString())
+      : "";
+  if (asOf) numbers.append(textElement("span", "tile-as-of", asOf));
 
   const body = document.createElement("div");
   body.className = "tile-body";
@@ -1515,7 +1552,9 @@ function priceNotes(listing: Listing): HTMLParagraphElement | null {
 function dealerPriceTag(dealer: DealerPrice): HTMLElement {
   const tag = document.createElement("span");
   tag.className = `dealer-price dealer-price-${dealer.kind}`;
-  tag.title = "Checks the dealer listing when you open CarPick";
+  tag.title = visor
+    ? "Checks the dealer listing once a day when you open CarPick"
+    : "Checks the dealer listing when you open CarPick";
   const main =
     dealer.kind === "drop"
       ? `Price drop: ${formatPrice(dealer.was)} → ${formatPrice(dealer.now)}`
@@ -3425,6 +3464,8 @@ function dealerResults(parts: {
           : shown.length === 0
             ? `None of the ${cars.size} ${searched} shown so far are ${typeWord}. Tap ${typeName} again to see them all.`
             : `Showing ${shown.length} ${typeWord} of the ${cars.size} ${searched} shown so far, nearest first.`;
+    if (visor && total > 0)
+      parts.summary.textContent += ` ${VISOR_RESULTS_NOTE}`;
   }
 
   async function run(): Promise<void> {
@@ -4304,8 +4345,21 @@ async function addMissingPhotos(): Promise<void> {
   for (const car of listings) {
     if (car.photoUrl || photoAsked.has(car.id)) continue;
     photoAsked.add(car.id);
+    const key = photoKey(car);
+    if (
+      visor &&
+      missedRecently(readPhotoMisses(localStorage), key, todayString())
+    )
+      continue;
     const photo = await fetchCarPhoto(car);
-    if (photo === undefined) continue;
+    if (photo === null && visor)
+      localStorage.setItem(
+        PHOTO_MISSES_KEY,
+        JSON.stringify(
+          withMiss(readPhotoMisses(localStorage), key, todayString()),
+        ),
+      );
+    if (!photo) continue;
     // The car may have been removed or given a photo while waiting.
     if (!listings.some((saved) => saved.id === car.id && !saved.photoUrl))
       continue;
@@ -6809,7 +6863,7 @@ function renderDealerDetails(listing: Listing): void {
   if (link) dealerLink.href = link;
   dealerRefresh.hidden = carVin(listing) === undefined;
   dealerRefresh.textContent = dealerData
-    ? "Refresh from auto.dev"
+    ? `Refresh from ${dealerSource}`
     : "Refresh from VIN";
 }
 
@@ -6892,7 +6946,7 @@ dealerRefresh.addEventListener("click", async () => {
     setText(
       "#dealer-status",
       dealerData
-        ? "Couldn't reach auto.dev or NHTSA. Try again in a moment."
+        ? `Couldn't reach ${dealerSource} or NHTSA. Try again in a moment.`
         : `Couldn't reach NHTSA. Try again in a moment. ${DEALER_DATA_COMING_SOON}`,
     );
     return;

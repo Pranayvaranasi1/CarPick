@@ -166,12 +166,13 @@ export async function searchCars(
 
 /**
  * A photo of this kind of car (make, model and year) from a real listing, through CarPick's
- * server. Undefined when there's none or the server can't be reached: the card just has no photo.
+ * server. Null when the server found none, and undefined when it couldn't be asked: either
+ * way the card just has no photo.
  */
 export async function fetchCarPhoto(
   car: { make: string; model: string; year: number },
   fetchFn: typeof fetch = fetch,
-): Promise<string | undefined> {
+): Promise<string | null | undefined> {
   const query = new URLSearchParams({
     make: car.make,
     model: car.model,
@@ -181,6 +182,7 @@ export async function fetchCarPhoto(
     const response = await fetchFn(`./api/car-photo?${query}`);
     if (!response.ok) return undefined;
     const body = (await response.json()) as { photo?: unknown };
+    if (body.photo === null) return null;
     return typeof body.photo === "string" && body.photo.startsWith("https://")
       ? body.photo
       : undefined;

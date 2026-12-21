@@ -38,3 +38,4 @@ CLAUDE.local.md
 
 # Session logs, kept out until they're ready to publish
 .claude-sessions/
+.dev.vars

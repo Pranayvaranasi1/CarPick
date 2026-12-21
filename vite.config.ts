@@ -11,10 +11,12 @@ import {
   parseMarketQuery,
   parsePhotoQuery,
 } from "./server/autodev.ts";
+import { answerFromVisor } from "./server/visorApi.ts";
 
 /**
  * CarPick's backend: /api/find-cars and /api/car-photo on CarPick's own server. It reads the auto.dev key from
  * .env (which git ignores) and calls auto.dev itself, so the key never reaches the browser.
+ * With VITE_DEALER_PROVIDER=visor (`npm run dev:visor`), it asks Visor with VISOR_API_KEY instead.
  * Runs with `npm run dev` and `npm run preview`. The hosted site (Cloudflare Pages) has no
  * server yet, so it's built with VITE_DEALER_DATA=off and says dealer listings are coming soon.
  */
@@ -29,6 +31,8 @@ const API_PATHS = [
 
 function findCarsApi(): Plugin {
   let apiKey = "";
+  /** Set when VITE_DEALER_PROVIDER=visor: every route then asks Visor instead of auto.dev. */
+  let visorKey: string | undefined;
   const handle = async (
     req: IncomingMessage & { originalUrl?: string },
     res: ServerResponse,
@@ -40,6 +44,13 @@ function findCarsApi(): Plugin {
       res.end(JSON.stringify(body));
     };
     if (req.method !== "GET") return send(405, { error: "Use GET." });
+    if (visorKey !== undefined) {
+      const answer = await answerFromVisor(
+        new URL(req.originalUrl ?? req.url ?? "", "http://x"),
+        visorKey,
+      );
+      return send(answer.status, answer.body);
+    }
     if (apiKey === "")
       return send(500, {
         error:
@@ -94,8 +105,16 @@ function findCarsApi(): Plugin {
   return {
     name: "carpick-find-cars-api",
     configResolved(config) {
-      apiKey =
-        loadEnv(config.mode, config.root, "AUTODEV_").AUTODEV_API_KEY ?? "";
+      const env = loadEnv(config.mode, config.root, [
+        "AUTODEV_",
+        "VISOR_",
+        "VITE_",
+      ]);
+      apiKey = env.AUTODEV_API_KEY ?? "";
+      visorKey =
+        env.VITE_DEALER_PROVIDER?.trim() === "visor"
+          ? (env.VISOR_API_KEY ?? "").trim()
+          : undefined;
     },
     configureServer(server) {
       for (const path of API_PATHS)

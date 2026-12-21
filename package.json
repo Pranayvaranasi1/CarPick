@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:visor": "VITE_DEALER_PROVIDER=visor vite",
     "build": "tsc && tsc -p tsconfig.node.json && vite build",
     "preview": "vite preview",
     "test": "vitest run",

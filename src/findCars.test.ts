@@ -182,7 +182,7 @@ describe("Dealer listings", () => {
     const none = (async () => Response.json({ photo: null })) as typeof fetch;
     expect(
       await fetchCarPhoto({ make: "BMW", model: "330i", year: 2019 }, none),
-    ).toBeUndefined();
+    ).toBeNull();
     const pagesHost = (async () =>
       new Response("<!doctype html>", { status: 404 })) as typeof fetch;
     expect(
