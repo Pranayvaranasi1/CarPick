@@ -43,8 +43,6 @@ export interface CardogResult {
   cars: CardogCar[];
   /** Credits left this month, from Cardog's X-Credits-Remaining header. */
   creditsLeft?: number;
-  /** TEMPORARY (remove after the preview check). */
-  shape?: unknown;
 }
 
 export type CardogFailure = { error: string; status: number };
@@ -287,25 +285,6 @@ async function askCardog(
   const left = Number(response.headers.get("X-Credits-Remaining") ?? "x");
   return {
     ...parseCardogListings(body, start),
-    // TEMPORARY (remove after the preview check): the answer's shape, names only, no data.
-    shape: (() => {
-      const b = record(body);
-      const rows = Array.isArray(b.listings) ? b.listings : [];
-      const first = record(rows[0]);
-      const media = Array.isArray(first.media) ? first.media[0] : undefined;
-      return {
-        topKeys: Object.keys(b),
-        rows: rows.length,
-        firstKeys: Object.keys(first),
-        currencies: [...new Set(rows.map((r) => record(r).currency))],
-        odometers: rows.filter((r) => typeof record(r).odometer === "number").length,
-        mediaType: typeof media,
-        mediaKeys: typeof media === "object" && media ? Object.keys(media) : [],
-        sellerType: typeof (first.seller ?? first.dealer),
-        sellerKeys: Object.keys(record(first.seller ?? first.dealer)),
-        filters: b.filters,
-      };
-    })(),
     ...(Number.isInteger(left) && left >= 0 ? { creditsLeft: left } : {}),
   };
 }
